@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_sdg}
 \alias{biblium_sdg}
-\title{SDG classification with Biblium 2.16}
+\title{SDG classification with Biblium 2.19}
 \usage{
 biblium_sdg(x, text = c("abstract", "title"), python = NULL)
 }

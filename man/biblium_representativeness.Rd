@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_representativeness}
 \alias{biblium_representativeness}
-\title{Representativeness against the OpenAlex benchmark with Biblium 2.16}
+\title{Representativeness against the OpenAlex benchmark with Biblium 2.19}
 \usage{
 biblium_representativeness(
   x,

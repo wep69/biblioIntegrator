@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_citation_patterns}
 \alias{biblium_citation_patterns}
-\title{Citation pattern classification with Biblium 2.16}
+\title{Citation pattern classification with Biblium 2.19}
 \usage{
 biblium_citation_patterns(
   x,

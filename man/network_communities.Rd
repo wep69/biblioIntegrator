@@ -4,21 +4,42 @@
 \alias{network_communities}
 \title{Detect network communities}
 \usage{
-network_communities(graph, method = c("louvain", "walktrap", "label_prop"))
+network_communities(
+  graph,
+  method = c("louvain", "walktrap", "label_prop", "leiden"),
+  objective_function = c("modularity", "CPM"),
+  resolution = 1
+)
 }
 \arguments{
 \item{graph}{Undirected igraph network.}
 
-\item{method}{\code{"louvain"}, \code{"walktrap"}, or \code{"label_prop"}.}
+\item{method}{\code{"louvain"}, \code{"walktrap"}, \code{"label_prop"}, or \code{"leiden"}.}
+
+\item{objective_function}{Leiden objective: \code{"modularity"} or \code{"CPM"}.}
+
+\item{resolution}{Leiden resolution parameter (positive).}
 }
 \value{
 A data frame with node membership.
 }
 \description{
-Detect network communities
+\code{method = "leiden"} exposes \code{\link[igraph:cluster_leiden]{igraph::cluster_leiden()}} with its
+\code{objective_function} (\code{"modularity"}, the default, or \code{"CPM"}, the
+constant Potts model) and \code{resolution}. CPM with a suitable resolution
+avoids the resolution limit of classical modularity (small communities
+merged into larger ones); its resolution is on the scale of the edge
+weights (for unweighted graphs, values in (0, 1) are typical), whereas
+modularity resolution 1 is the classical Louvain/Leiden default and
+larger values give smaller communities. \code{objective_function} and
+\code{resolution} only apply to \code{"leiden"}; supplying them with another
+method warns and ignores them. Existing defaults are unchanged:
+\code{network_communities(g)} is still Louvain.
 }
 \examples{
 g <- bibliographic_network(as_biblio_project(example_biblio()),"coauthor"); network_communities(g)
 network_communities(g,"walktrap")
 network_communities(g,"label_prop")
+network_communities(g,"leiden")
+network_communities(g,"leiden",objective_function="CPM",resolution=0.1)
 }

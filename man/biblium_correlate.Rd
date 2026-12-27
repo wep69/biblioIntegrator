@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_correlate}
 \alias{biblium_correlate}
-\title{Correlation matrix with Biblium 2.16}
+\title{Correlation matrix with Biblium 2.19}
 \usage{
 biblium_correlate(
   x,

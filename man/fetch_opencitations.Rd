@@ -4,18 +4,35 @@
 \alias{fetch_opencitations}
 \title{Fetch OpenCitations Index relations}
 \usage{
-fetch_opencitations(identifier, direction = c("citations", "references"))
+fetch_opencitations(
+  identifier,
+  direction = c("citations", "references"),
+  token = Sys.getenv("OPENCITATIONS_TOKEN"),
+  max_retries = 3L
+)
 }
 \arguments{
 \item{identifier}{DOI or supported persistent identifier.}
 
 \item{direction}{\code{"citations"} or \code{"references"}.}
+
+\item{token}{Optional OpenCitations token; defaults to the
+\code{OPENCITATIONS_TOKEN} environment variable.}
+
+\item{max_retries}{Retries on HTTP 429 and transient 5xx.}
 }
 \value{
-A data frame returned by the OpenCitations API.
+A data frame returned by the OpenCitations API, with a
+\code{rate_limit} attribute carrying the last rate-limit headers.
 }
 \description{
-Fetch OpenCitations Index relations
+Uses the OpenCitations Index API v2
+(\verb{https://api.opencitations.net/index/v2/...}). An optional free token
+(argument \code{token} or the \code{OPENCITATIONS_TOKEN} environment variable) is
+sent in the \code{authorization} header and never logged. Requests are
+throttled to the published 180/minute per IP and HTTP 429 responses are
+retried with backoff. An identifier with no known relations (empty
+response or HTTP 404) yields an empty data frame with a warning.
 }
 \examples{
 \dontrun{

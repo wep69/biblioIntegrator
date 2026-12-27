@@ -16,7 +16,9 @@ Same result as \code{\link[=biblium_backend_status]{biblium_backend_status()}}.
 Backward-compatible Python backend status
 }
 \examples{
+\dontrun{
 python_backend_status()
 names(python_backend_status())
 is.list(python_backend_status())
+}
 }

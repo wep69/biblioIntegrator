@@ -114,7 +114,9 @@ test_that("B15: casos-limite devolvem recusa ou NA em vez de numero", {
   expect_equal(cg$p_method, "asymptotic (Pearson chi-square)")
 
   gc_ <- bibliographic_network(x, "citation")
-  expect_equal(igraph::vcount(gc_), 0L)
+  # Fase A: obras sem referencias sao nos isolados preservados (0 arestas)
+  expect_equal(igraph::vcount(gc_), nrow(x$works))
+  expect_equal(igraph::ecount(gc_), 0L)
 
   expect_equal(colnames(form_groups(x, g)), c("a", "b"))
   expect_error(form_groups(x, rep("a", nrow(x$works))), "dois niveis")

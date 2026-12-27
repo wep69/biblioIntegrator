@@ -8,6 +8,7 @@ test_that("pubmed import maps E-utilities fields", {
 })
 
 test_that("fuzzy dedup catches near-duplicates", {
+  skip_if_not_installed("stringdist")
   d <- example_biblio()
   twin <- d[2, ]; twin$title <- gsub("Soil", "Soill", twin$title); twin$doi <- "10/x/fake"
   d <- rbind(d, twin)

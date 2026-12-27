@@ -12,7 +12,7 @@ backend_status <- function() {
   pk <- c("biblionetwork","arrow","duckdb","DBI","bibliometrix","openalexR")
   base=data.frame(backend=pk,available=vapply(pk,requireNamespace,logical(1),quietly=TRUE),stringsAsFactors=FALSE)
   extra=data.frame(backend=c("biblium","llm"),
-    available=c(isTRUE(tryCatch(biblium_backend_status()$available,error=function(e)FALSE)),
+    available=c(isTRUE(tryCatch(.bi_biblium_available_no_init(),error=function(e)FALSE)),
                 isTRUE(tryCatch(suppressMessages(llm_status(verbose=FALSE)),error=function(e)FALSE))),
     stringsAsFactors=FALSE)
   rbind(base,extra)
@@ -62,9 +62,20 @@ bibliographic_network <- function(x,type=c("coauthor","keyword","citation"),engi
     e=as.data.frame(biblionetwork::coauth_network(dt,authors="author",articles="article",method=counting))[,c("from","to","weight"),drop=FALSE]; eng="biblionetwork"
   } else { e=.bi_edges_native(x,type); eng="native" }
   e=e[is.finite(e$weight)&e$weight>=min_weight,,drop=FALSE]
-  # grafo vazio e um resultado legitimo (acervo sem referencias, ou min_weight
-  # acima do peso maximo): devolve grafo vazio em vez de erro
-  g=if(nrow(e)) igraph::graph_from_data_frame(e,directed=(type=="citation")) else igraph::make_empty_graph(n=0,directed=(type=="citation"))
+  # nos isolados preservados: todo autor/palavra/obra do corpus e vertice,
+  # mesmo sem aresta (autor solo, palavra unica, obra sem referencias) ou
+  # com arestas abaixo de min_weight
+  verts=switch(type,
+    coauthor=unique(as.character(x$authorships$author_id)),
+    keyword=unique(as.character(x$keywords$keyword)),
+    citation=unique(c(as.character(x$works$work_id),
+                      as.character(x$references$citing_id),
+                      as.character(x$references$cited_id))))
+  verts=verts[!is.na(verts)&nzchar(verts)]
+  verts=unique(c(verts,as.character(e$from),as.character(e$to)))
+  g=if(length(verts)) igraph::graph_from_data_frame(e,directed=(type=="citation"),
+        vertices=data.frame(name=verts,stringsAsFactors=FALSE))
+    else igraph::make_empty_graph(n=0,directed=(type=="citation"))
   attr(g,"engine")=eng; g
 }
 
@@ -77,22 +88,56 @@ bibliographic_network <- function(x,type=c("coauthor","keyword","citation"),engi
 #' head(network_centrality(g),3)
 #' network_centrality(bibliographic_network(as_biblio_project(example_biblio()),"keyword"))
 network_centrality <- function(graph) {
-  w=igraph::E(graph)$weight; if(is.null(w)) w=rep(1,igraph::ecount(graph))
-  data.frame(node=igraph::V(graph)$name,degree=igraph::degree(graph),strength=igraph::strength(graph,weights=w),betweenness=igraph::betweenness(graph,weights=1/pmax(w,.Machine$double.eps),normalized=TRUE),pagerank=igraph::page_rank(graph,weights=w)$vector,stringsAsFactors=FALSE)
+  if (!igraph::vcount(graph))
+    return(data.frame(node=character(),degree=numeric(),strength=numeric(),
+                      betweenness=numeric(),pagerank=numeric(),stringsAsFactors=FALSE))
+  w=igraph::edge_attr(graph,"weight"); if(is.null(w)) w=rep(1,igraph::ecount(graph))
+  bet=igraph::betweenness(graph,weights=1/pmax(w,.Machine$double.eps),normalized=TRUE)
+  bet[!is.finite(bet)]=0  # nos isolados: betweenness 0, nao NaN
+  data.frame(node=igraph::vertex_attr(graph,"name"),degree=igraph::degree(graph),
+             strength=igraph::strength(graph,weights=w),betweenness=bet,
+             pagerank=igraph::page_rank(graph,weights=w)$vector,
+             stringsAsFactors=FALSE,row.names=NULL)
 }
 
 #' Detect network communities
+#'
+#' `method = "leiden"` exposes [igraph::cluster_leiden()] with its
+#' `objective_function` (`"modularity"`, the default, or `"CPM"`, the
+#' constant Potts model) and `resolution`. CPM with a suitable resolution
+#' avoids the resolution limit of classical modularity (small communities
+#' merged into larger ones); its resolution is on the scale of the edge
+#' weights (for unweighted graphs, values in (0, 1) are typical), whereas
+#' modularity resolution 1 is the classical Louvain/Leiden default and
+#' larger values give smaller communities. `objective_function` and
+#' `resolution` only apply to `"leiden"`; supplying them with another
+#' method warns and ignores them. Existing defaults are unchanged:
+#' `network_communities(g)` is still Louvain.
 #' @param graph Undirected igraph network.
-#' @param method `"louvain"`, `"walktrap"`, or `"label_prop"`.
+#' @param method `"louvain"`, `"walktrap"`, `"label_prop"`, or `"leiden"`.
+#' @param objective_function Leiden objective: `"modularity"` or `"CPM"`.
+#' @param resolution Leiden resolution parameter (positive).
 #' @return A data frame with node membership.
 #' @export
 #' @examples
 #' g <- bibliographic_network(as_biblio_project(example_biblio()),"coauthor"); network_communities(g)
 #' network_communities(g,"walktrap")
 #' network_communities(g,"label_prop")
-network_communities <- function(graph,method=c("louvain","walktrap","label_prop")) {
-  method=match.arg(method); if(igraph::is_directed(graph)) graph=igraph::as_undirected(graph,mode="collapse",edge.attr.comb=list(weight="sum"))
-  cl=switch(method,louvain=igraph::cluster_louvain(graph),walktrap=igraph::cluster_walktrap(graph),label_prop=igraph::cluster_label_prop(graph))
+#' network_communities(g,"leiden")
+#' network_communities(g,"leiden",objective_function="CPM",resolution=0.1)
+network_communities <- function(graph,method=c("louvain","walktrap","label_prop","leiden"),
+                                objective_function=c("modularity","CPM"),
+                                resolution=1) {
+  supplied_leiden_args=!missing(objective_function)||!missing(resolution)
+  method=match.arg(method); objective_function=match.arg(objective_function)
+  if(method!="leiden"&&supplied_leiden_args)
+    warning("`objective_function` and `resolution` only apply to method = \"leiden\"; ignored.",call.=FALSE)
+  if(method=="leiden"&&(length(resolution)!=1L||!is.finite(resolution)||resolution<=0))
+    stop("`resolution` must be a single positive number.",call.=FALSE)
+  if(!igraph::vcount(graph)) return(data.frame(node=character(),community=integer(),stringsAsFactors=FALSE))
+  if(igraph::is_directed(graph)) graph=igraph::as_undirected(graph,mode="collapse",edge.attr.comb=list(weight="sum"))
+  cl=switch(method,louvain=igraph::cluster_louvain(graph),walktrap=igraph::cluster_walktrap(graph),label_prop=igraph::cluster_label_prop(graph),
+            leiden=igraph::cluster_leiden(graph,objective_function=objective_function,resolution=resolution))
   data.frame(node=names(igraph::membership(cl)),community=as.integer(igraph::membership(cl)),stringsAsFactors=FALSE)
 }
 

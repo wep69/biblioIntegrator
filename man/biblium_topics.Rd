@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_topics}
 \alias{biblium_topics}
-\title{Topic models with Biblium 2.16 (tier-2 backend)}
+\title{Topic models with Biblium 2.19 (tier-2 backend)}
 \usage{
 biblium_topics(
   x,

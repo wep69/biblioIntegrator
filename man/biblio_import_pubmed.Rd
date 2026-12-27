@@ -4,25 +4,58 @@
 \alias{biblio_import_pubmed}
 \title{Import PubMed records via NCBI E-utilities}
 \usage{
-biblio_import_pubmed(query, retmax = 100L, email = NULL, use_cache = TRUE)
+biblio_import_pubmed(
+  query,
+  retmax = 100L,
+  email = NULL,
+  use_cache = TRUE,
+  tool = "biblioIntegrator",
+  api_key = Sys.getenv("NCBI_API_KEY"),
+  max_retries = 3L
+)
 }
 \arguments{
 \item{query}{PubMed query (Entrez syntax).}
 
 \item{retmax}{Maximum records.}
 
-\item{email}{Optional email for the NCBI polite pool.}
+\item{email}{Optional contact email for NCBI; defaults to the
+\code{biblioIntegrator.email} option when set.}
 
 \item{use_cache}{Logical: reuse the on-disk query cache.}
+
+\item{tool}{Client name sent to NCBI.}
+
+\item{api_key}{NCBI API key; defaults to the \code{NCBI_API_KEY} environment
+variable. Empty means unauthenticated (3 requests/second).}
+
+\item{max_retries}{Retries on HTTP 429 and transient 5xx.}
 }
 \value{
-A \code{biblio_project} with source \code{"pubmed:<query>"}.
+A \code{biblio_project} with source \code{"pubmed:<query>"} and an additive
+\code{works$pmid} column.
 }
 \description{
-Searches (\code{esearch}) and summarizes (\code{esummary}) without extra packages.
-PubMed carries no citation counts (\code{citations} is 0 = unknown) and no
-author keywords. COBISS is not supported (documented wontfix: no demand and
-no stable public JSON API for the needed fields).
+Searches (\code{esearch}) and summarizes (\code{esummary}, in chunks of 200 PMIDs)
+without extra packages. PubMed carries no citation counts (\code{citations}
+is 0 = unknown) and no author keywords. COBISS is not supported
+(documented wontfix: no demand and no stable public JSON API for the
+needed fields).
+}
+\details{
+NCBI asks every client to identify itself with \code{tool} and \code{email}; a
+free \code{api_key} (or the \code{NCBI_API_KEY} environment variable) raises the
+limit from 3 to 10 requests/second. The key is never logged, cached or
+recorded in provenance. Rate-limit headers
+(\code{X-Ratelimit-Limit}/\code{X-Ratelimit-Remaining}) are captured and HTTP 429
+responses are retried with backoff honoring \code{Retry-After}.
+
+ESearch has a hard ceiling of 9,999 records per query window. When more
+than 9,999 records are requested, the search is partitioned recursively
+into publication-date windows (\code{mindate}/\code{maxdate}, \code{datetype = "pdat"},
+most recent first, so partitioned retrieval is date-ordered rather than
+relevance-ordered) and the unique PMIDs are reconciled against the
+reported \code{count}; any shortfall is warned about, never silent.
 }
 \examples{
 \dontrun{

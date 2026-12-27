@@ -4,21 +4,53 @@
 \alias{enrich_countries}
 \title{Enrich works with author countries from OpenAlex}
 \usage{
-enrich_countries(x, use_cache = TRUE, email = NULL)
+enrich_countries(
+  x,
+  use_cache = TRUE,
+  email = NULL,
+  use_ror = FALSE,
+  ror_cache = NULL,
+  api_key = Sys.getenv("OPENALEX_API_KEY"),
+  max_retries = 3L
+)
 }
 \arguments{
 \item{x}{A \code{biblio_project}.}
 
 \item{use_cache}{Logical: reuse the on-disk cache.}
 
-\item{email}{Optional email for the OpenAlex polite pool.}
+\item{email}{Deprecated and ignored by OpenAlex since February 2026;
+kept for backward compatibility and not sent.}
+
+\item{use_ror}{Logical: also reconcile \code{works$affiliations} against
+the ROR API v2 (opt-in).}
+
+\item{ror_cache}{Optional path for the ROR CSV cache. Defaults to the
+package cache directory when \code{use_cache} and the master cache switch
+are on; otherwise memory-only.}
+
+\item{api_key}{OpenAlex API key; defaults to the \code{OPENALEX_API_KEY}
+environment variable. Never logged or stored.}
+
+\item{max_retries}{Retries on HTTP 429 and transient 5xx.}
 }
 \value{
-The project with \code{works$country} added (\code{"; "}-joined, \code{NA} when unknown).
+The project with \code{works$country} added (\code{"; "}-joined, \code{NA}
+when unknown). With \code{use_ror = TRUE}, \code{works$ror_id},
+\code{works$ror_name} and \code{works$ror_country} are added as well.
 }
 \description{
-Looks up each DOI once (cached on disk) and records the authors' countries.
-Prerequisite for \code{\link[=biblium_geo]{biblium_geo()}}: the project carries no affiliation data.
+Looks up each DOI once (cached on disk) and records the authors'
+countries. Prerequisite for \code{\link[=biblium_geo]{biblium_geo()}}.
+}
+\details{
+With \code{use_ror = TRUE} (opt-in; default off, so the OpenAlex DOI lookup
+above is unchanged), affiliation strings in \code{works$affiliations} are
+additionally reconciled against the ROR API v2 affiliation-matching
+endpoint, with an in-memory cache plus a local CSV cache
+(\code{ror_cache}, or the package cache directory when caching is on).
+ROR results only fill \code{works$country} where OpenAlex found nothing;
+they never overwrite it. The retired ROR v1 is not used.
 }
 \examples{
 \dontrun{

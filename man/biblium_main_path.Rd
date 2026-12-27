@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_main_path}
 \alias{biblium_main_path}
-\title{Main path analysis with Biblium 2.16}
+\title{Main path analysis with Biblium 2.19}
 \usage{
 biblium_main_path(x, method = c("SPC", "SPLC", "SPNP"), python = NULL)
 }

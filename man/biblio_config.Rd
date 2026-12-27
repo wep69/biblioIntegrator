@@ -14,7 +14,8 @@ The settings list, invisibly after setting.
 }
 \description{
 Central registry: \code{biblioIntegrator.python} (backend executable),
-\code{biblioIntegrator.email} (polite-pool email for OpenAlex/NCBI),
+\code{biblioIntegrator.email} (contact email for NCBI E-utilities; the
+OpenAlex \code{mailto} polite pool is deprecated and ignored),
 \code{biblioIntegrator.cache} (master disk-cache switch, default \code{TRUE}).
 Honored by the OpenAlex benchmark, country enrichment and PubMed caches.
 }

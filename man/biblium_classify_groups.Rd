@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_classify_groups}
 \alias{biblium_classify_groups}
-\title{Group classification with Biblium 2.16}
+\title{Group classification with Biblium 2.19}
 \usage{
 biblium_classify_groups(x, groups, python = NULL)
 }

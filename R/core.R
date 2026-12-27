@@ -35,6 +35,26 @@
   if (is.na(hit)) return(rep(default, nrow(d)))
   d[[which(tolower(names(d)) == hit)[1]]]
 }
+.bi_coalesce_cols <- function(d, candidates, default = "") {
+  # Harmonizacao com fallback por linha: a primeira coluna candidata com
+  # valor nao ausente/vazio vence (ex.: title vazio cai para TI, abstract
+  # vazio cai para AB). Antes so a primeira coluna existente era usada.
+  n <- nrow(d); out <- rep(default, n); lower <- tolower(names(d))
+  for (cand in candidates) {
+    j <- match(cand, lower); if (is.na(j)) next
+    v <- as.character(d[[j]]); v[is.na(v)] <- ""
+    cur <- out; cur[is.na(cur)] <- ""
+    take <- !nzchar(trimws(cur)) & nzchar(trimws(v)); out[take] <- v[take]
+  }
+  out
+}
+.bi_as_numeric <- function(v) {
+  # factor vira rotulo (nunca codigo interno); texto com separador de milhar ok
+  if (is.factor(v)) v <- as.character(v)
+  if (is.character(v)) v <- gsub(",", "", trimws(v), fixed = TRUE)
+  suppressWarnings(as.numeric(v))
+}
+.bi_as_integer <- function(v) suppressWarnings(as.integer(.bi_as_numeric(v)))
 .bi_project <- function(works, authorships=data.frame(), authors=data.frame(), keywords=data.frame(), references=data.frame(), provenance=data.frame()) {
   structure(list(works=works, authorships=authorships, authors=authors, keywords=keywords,
                  references=references, provenance=provenance), class="biblio_project")
@@ -118,8 +138,10 @@ example_biblio <- function() {
 as_biblio_project <- function(x, source="user") {
   if (inherits(x,"biblio_project")) return(x)
   if (!is.data.frame(x)) stop("`x` must be a data frame or biblio_project.", call.=FALSE)
-  title <- as.character(.bi_cols(x,c("title","ti"),"")); year <- suppressWarnings(as.integer(.bi_cols(x,c("year","py"),NA_integer_)))
-  doi <- .bi_norm_doi(.bi_cols(x,c("doi","di"),"")); wid <- as.character(.bi_cols(x,c("work_id","id","eid"),""))
+  title <- .bi_coalesce_cols(x,c("title","ti","document_title"))
+  year <- .bi_as_integer(.bi_coalesce_cols(x,c("year","py","publication_year")))
+  doi <- .bi_norm_doi(.bi_coalesce_cols(x,c("doi","di")))
+  wid <- .bi_coalesce_cols(x,c("work_id","id","eid","ut"))
   miss <- is.na(wid)|!nzchar(wid); wid[miss] <- .bi_id("W",paste(title[miss],year[miss],doi[miss]))
   # defesa em profundidade: mesmo com hash de colisao desprezivel, identificadores
   # repetidos sao detectados na construcao e desambiguados com aviso. Antes, uma
@@ -134,16 +156,29 @@ as_biblio_project <- function(x, source="user") {
             " caso(s); as ocorrencias repetidas receberam sufixo numerico.",
             call.=FALSE)
   }
-  works <- data.frame(work_id=wid,title=title,year=year,doi=doi,source=as.character(.bi_cols(x,c("source","journal","so","source_title"),"")),
-                      cited_by_count=suppressWarnings(as.numeric(.bi_cols(x,c("cited_by_count","citations","tc"),0))), abstract=as.character(.bi_cols(x,c("abstract","ab"),"")), stringsAsFactors=FALSE)
-  ar <- as.character(.bi_cols(x,c("authors","author","au"),"")); auth=list(); aut=list()
+  affiliations <- .bi_coalesce_cols(x,c("affiliations","affiliation","c1","addresses","address","rp","institutions","institution"))
+  works <- data.frame(work_id=wid,title=title,year=year,doi=doi,
+                      source=.bi_coalesce_cols(x,c("source","journal","so","source_title","publication_name")),
+                      cited_by_count=.bi_as_numeric(.bi_coalesce_cols(x,c("cited_by_count","citations","tc"))),
+                      abstract=.bi_coalesce_cols(x,c("abstract","ab","abstract_text")),
+                      affiliations=affiliations, stringsAsFactors=FALSE)
+  works$cited_by_count[is.na(works$cited_by_count)] <- 0
+  ar <- .bi_coalesce_cols(x,c("authors","author","au","author_names")); auth=list(); aut=list()
   for(i in seq_len(nrow(x))) { a <- .bi_split(ar[i]); if(length(a)){ aid=.bi_id("A",a); auth[[length(auth)+1L]]=data.frame(work_id=wid[i],author_id=aid,stringsAsFactors=FALSE); aut[[length(aut)+1L]]=data.frame(author_id=aid,display_name=a,stringsAsFactors=FALSE)}}
   authorships <- if(length(auth)) unique(do.call(rbind,auth)) else data.frame(work_id=character(),author_id=character())
   authors <- if(length(aut)) unique(do.call(rbind,aut)) else data.frame(author_id=character(),display_name=character())
-  kr <- as.character(.bi_cols(x,c("keywords","de","author_keywords"),"")); kw=list()
+  kr <- .bi_coalesce_cols(x,c("keywords","de","author_keywords")); kw=list()
   for(i in seq_len(nrow(x))) { k=.bi_split(kr[i]); if(length(k)) kw[[length(kw)+1L]]=data.frame(work_id=wid[i],keyword=tolower(k),stringsAsFactors=FALSE) }
   keywords <- if(length(kw)) unique(do.call(rbind,kw)) else data.frame(work_id=character(),keyword=character())
-  p <- .bi_project(works,authorships,authors,keywords,data.frame(citing_id=character(),cited_id=character()),data.frame())
+  # referencias citadas preservadas (CR/references/...): DOI que casa com uma
+  # obra do corpus vira o work_id dela; o restante fica como texto citado.
+  rr <- .bi_coalesce_cols(x,c("references","cited_references","cr","reference_list","reference"))
+  refs=list()
+  for(i in seq_len(nrow(x))) { r <- .bi_split(rr[i]); if(length(r)) {
+    m <- match(.bi_norm_doi(r), doi); cited <- ifelse(is.na(m), r, wid[m])
+    refs[[length(refs)+1L]] <- data.frame(citing_id=wid[i],cited_id=cited,stringsAsFactors=FALSE) } }
+  references <- if(length(refs)) unique(do.call(rbind,refs)) else data.frame(citing_id=character(),cited_id=character(),stringsAsFactors=FALSE)
+  p <- .bi_project(works,authorships,authors,keywords,references,data.frame())
   .bi_add_provenance(p,"as_biblio_project",paste0("source=",source,"; n=",nrow(works)))
 }
 
@@ -192,7 +227,8 @@ biblio_import <- function(path, dbsource=NULL, format=NULL) {
 #' Configure package options
 #'
 #' Central registry: `biblioIntegrator.python` (backend executable),
-#' `biblioIntegrator.email` (polite-pool email for OpenAlex/NCBI),
+#' `biblioIntegrator.email` (contact email for NCBI E-utilities; the
+#' OpenAlex `mailto` polite pool is deprecated and ignored),
 #' `biblioIntegrator.cache` (master disk-cache switch, default `TRUE`).
 #' Honored by the OpenAlex benchmark, country enrichment and PubMed caches.
 #' @param ... Named values to set; empty call lists the current settings.
@@ -212,57 +248,285 @@ biblio_config <- function(...) {
   do.call(options,dots); invisible(biblio_config())
 }
 
-.bi_eutils <- function(tool,args,email) {  u=paste0("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",tool,"?db=pubmed&",args,"&retmode=json")
-  if(!is.null(email))u=paste0(u,"&email=",email)
-  js=tryCatch(jsonlite::fromJSON(suppressWarnings(httr2::req_perform(httr2::request(u))|>httr2::resp_body_string())),error=function(e)NULL)
-  if(is.null(js))stop("NCBI E-utilities request failed.",call.=FALSE)
-  js
+# NCBI E-utilities (PubMed) ------------------------------------------------
+#
+# `tool` e `email` identificam o cliente (exigencia do NCBI); `api_key`
+# (ambiente `NCBI_API_KEY`) eleva o limite de 3 para 10 pedidos/s. A chave
+# viaja como parametro de query exigido pelo servico, mas nunca entra em
+# mensagens de erro, proveniencia ou nome/conteudo do cache. Os campos
+# `count`/`retmax`/`retstart` do JSON chegam como strings e sao convertidos
+# para inteiro antes de qualquer calculo (item 26).
+
+.bi_eutils <- function(endpoint, query, tool, email, api_key, max_retries) {
+  q <- c(list(db = "pubmed"), query, list(tool = tool, retmode = "json"))
+  if (!is.null(email)) q$email <- email
+  if (!is.null(api_key)) q$api_key <- api_key
+  req <- .bi_req(paste0("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+                        endpoint), query = q)
+  .bi_http_get_json(req, max_retries = max_retries,
+                    context = "NCBI E-utilities")
+}
+
+# Um esearch normalizado: inteiros, PMIDs como texto, erro embutido (o NCBI
+# devolve HTTP 200 com `error` no JSON, ex.: teto de 9.999) e rate limit.
+.bi_esearch <- function(query, retmax, retstart, tool, email, api_key,
+                        max_retries, mindate = NULL, maxdate = NULL) {
+  q <- list(term = query, retmax = as.integer(retmax),
+            retstart = as.integer(retstart))
+  if (!is.null(mindate)) {
+    q$datetype <- "pdat"
+    q$mindate <- format(mindate, "%Y/%m/%d")
+    q$maxdate <- format(maxdate, "%Y/%m/%d")
+  }
+  js <- .bi_eutils("esearch.fcgi", q, tool, email, api_key, max_retries)
+  res <- js$esearchresult
+  if (is.null(res))
+    stop("NCBI E-utilities returned no esearchresult.", call. = FALSE)
+  err <- res$error %||% res$ERROR
+  if (!is.null(err) && length(err) && nzchar(as.character(err)[1L])) {
+    return(list(count = NA_integer_, retmax = NA_integer_,
+                retstart = NA_integer_, ids = character(),
+                error = .bi_scrub_secrets(as.character(err)[1L]),
+                rate_limit = attr(js, "rate_limit")))
+  }
+  count <- .bi_as_integer(res$count)
+  if (length(count) == 0L || is.na(count))
+    stop("NCBI E-utilities returned a non-integer `count`.", call. = FALSE)
+  ids <- as.character(unlist(res$idlist, use.names = FALSE))
+  ids <- ids[!is.na(ids) & nzchar(ids)]
+  list(count = count,
+       retmax = .bi_as_integer(res$retmax),
+       retstart = .bi_as_integer(res$retstart),
+       ids = ids, error = NULL, rate_limit = attr(js, "rate_limit"))
+}
+
+# Particao recursiva por janela de datas de publicacao para contornar o teto
+# rigido de 9.999 registros do ESearch (`retstart <= 9998`). Janelas sao
+# visitadas da mais recente para a mais antiga ate atingir `retmax`; uma
+# janela de um unico dia ainda acima do teto e truncada com aviso e a
+# reconciliacao final denuncia a diferenca.
+.bi_pubmed_partition <- function(query, retmax, tool, email, api_key,
+                                 max_retries, mindate, maxdate, state) {
+  if (length(state$ids) >= retmax) return(invisible(NULL))
+  probe <- .bi_esearch(query, 0L, 0L, tool, email, api_key, max_retries,
+                       mindate, maxdate)
+  state$rate_limit <- probe$rate_limit
+  if (!is.null(probe$error)) {
+    state$errors <- c(state$errors, probe$error)
+    return(invisible(NULL))
+  }
+  if (probe$count == 0L) return(invisible(NULL))
+  if (probe$count <= 9999L) {
+    want <- min(probe$count, retmax - length(state$ids))
+    page <- .bi_esearch(query, want, 0L, tool, email, api_key, max_retries,
+                        mindate, maxdate)
+    state$rate_limit <- page$rate_limit
+    state$partitions <- state$partitions + 1L
+    if (!is.null(page$error)) {
+      state$errors <- c(state$errors, page$error)
+      return(invisible(NULL))
+    }
+    state$ids <- c(state$ids, setdiff(page$ids, state$ids))
+    return(invisible(NULL))
+  }
+  if (mindate >= maxdate) {
+    warning("PubMed window ", format(mindate), " alone exceeds 9,999 ",
+            "records (", probe$count, "); keeping the first 9,999.",
+            call. = FALSE)
+    page <- .bi_esearch(query, 9999L, 0L, tool, email, api_key, max_retries,
+                        mindate, maxdate)
+    state$partitions <- state$partitions + 1L
+    if (is.null(page$error))
+      state$ids <- utils::head(c(state$ids, setdiff(page$ids, state$ids)),
+                               retmax)
+    return(invisible(NULL))
+  }
+  mid <- mindate + floor(as.numeric(maxdate - mindate) / 2)
+  .bi_pubmed_partition(query, retmax, tool, email, api_key, max_retries,
+                       mid + 1L, maxdate, state)
+  .bi_pubmed_partition(query, retmax, tool, email, api_key, max_retries,
+                       mindate, mid, state)
+  invisible(NULL)
 }
 
 .bi_pubmed_authors <- function(a) {
-  if(is.data.frame(a)) { if(!"name"%in%names(a))return(""); return(paste(a$name,collapse="; ")) }
-  if(!length(a))return("")
-  paste(vapply(a,function(z){ n=tryCatch(z[["name"]],error=function(e)NULL); if(is.null(n))"" else as.character(n) },character(1L)),collapse="; ")
+  if (is.data.frame(a)) {
+    if (!"name" %in% names(a)) return("")
+    return(paste(a$name, collapse = "; "))
+  }
+  if (!length(a)) return("")
+  paste(vapply(a, function(z) {
+    n <- tryCatch(z[["name"]], error = function(e) NULL)
+    if (is.null(n) || length(n) == 0L) "" else as.character(n)[1L]
+  }, character(1L)), collapse = "; ")
+}
+
+.bi_pubmed_doi <- function(r) {
+  aids <- r$articleids
+  if (length(aids)) {
+    for (a in aids) {
+      if (identical(tolower(as.character(a$idtype %||% "")[1L]), "doi")) {
+        v <- as.character(a$value %||% "")[1L]
+        if (nzchar(v)) return(v)
+      }
+    }
+  }
+  a <- as.character(r$elocationid %||% "")[1L]
+  m <- regmatches(a, regexpr("10\\.[0-9]{4,}/[^ ]+", a))
+  if (length(m) && nzchar(m)) m else ""
 }
 
 #' Import PubMed records via NCBI E-utilities
 #'
-#' Searches (`esearch`) and summarizes (`esummary`) without extra packages.
-#' PubMed carries no citation counts (`citations` is 0 = unknown) and no
-#' author keywords. COBISS is not supported (documented wontfix: no demand and
-#' no stable public JSON API for the needed fields).
+#' Searches (`esearch`) and summarizes (`esummary`, in chunks of 200 PMIDs)
+#' without extra packages. PubMed carries no citation counts (`citations`
+#' is 0 = unknown) and no author keywords. COBISS is not supported
+#' (documented wontfix: no demand and no stable public JSON API for the
+#' needed fields).
+#'
+#' NCBI asks every client to identify itself with `tool` and `email`; a
+#' free `api_key` (or the `NCBI_API_KEY` environment variable) raises the
+#' limit from 3 to 10 requests/second. The key is never logged, cached or
+#' recorded in provenance. Rate-limit headers
+#' (`X-Ratelimit-Limit`/`X-Ratelimit-Remaining`) are captured and HTTP 429
+#' responses are retried with backoff honoring `Retry-After`.
+#'
+#' ESearch has a hard ceiling of 9,999 records per query window. When more
+#' than 9,999 records are requested, the search is partitioned recursively
+#' into publication-date windows (`mindate`/`maxdate`, `datetype = "pdat"`,
+#' most recent first, so partitioned retrieval is date-ordered rather than
+#' relevance-ordered) and the unique PMIDs are reconciled against the
+#' reported `count`; any shortfall is warned about, never silent.
 #' @param query PubMed query (Entrez syntax).
 #' @param retmax Maximum records.
-#' @param email Optional email for the NCBI polite pool.
+#' @param email Optional contact email for NCBI; defaults to the
+#'   `biblioIntegrator.email` option when set.
 #' @param use_cache Logical: reuse the on-disk query cache.
-#' @return A `biblio_project` with source `"pubmed:<query>"`.
+#' @param tool Client name sent to NCBI.
+#' @param api_key NCBI API key; defaults to the `NCBI_API_KEY` environment
+#'   variable. Empty means unauthenticated (3 requests/second).
+#' @param max_retries Retries on HTTP 429 and transient 5xx.
+#' @return A `biblio_project` with source `"pubmed:<query>"` and an additive
+#'   `works$pmid` column.
 #' @export
 #' @examples
 #' \dontrun{
 #' biblio_import_pubmed("aspirin[Title]",retmax=3)
 #' }
-biblio_import_pubmed <- function(query,retmax=100L,email=NULL,use_cache=TRUE) {
-  retmax=as.integer(retmax)[1L]; if(is.na(retmax)||retmax<1L)stop("`retmax` must be >= 1.",call.=FALSE)
-  key=paste0("pm_",digest::digest(paste(query,retmax),algo="xxhash64"),".json")
-  cp=file.path(tools::R_user_dir("biblioIntegrator","cache"),key)
-  if(isTRUE(use_cache)&&.bi_cache_on()&&file.exists(cp)) {
-    d=as.data.frame(jsonlite::read_json(cp,simplifyVector=TRUE),check.names=FALSE)
+biblio_import_pubmed <- function(query, retmax = 100L, email = NULL,
+                                 use_cache = TRUE,
+                                 tool = "biblioIntegrator",
+                                 api_key = Sys.getenv("NCBI_API_KEY"),
+                                 max_retries = 3L) {
+  if (!is.character(query) || length(query) != 1L || !nzchar(trimws(query)))
+    stop("`query` must be a non-empty PubMed query.", call. = FALSE)
+  retmax <- suppressWarnings(as.integer(retmax)[1L])
+  if (is.na(retmax) || retmax < 1L)
+    stop("`retmax` must be >= 1.", call. = FALSE)
+  tool <- .bi_secret(tool)
+  if (is.null(tool)) stop("`tool` must be a non-empty client name.",
+                          call. = FALSE)
+  if (is.null(email)) email <- getOption("biblioIntegrator.email", NULL)
+  email <- .bi_secret(email)
+  key <- .bi_secret(api_key)
+  # v2: resultados particionados nao podem reusar cache truncado da v1;
+  # email/chave fora da chave do cache
+  cache_key <- paste0("pm2_", digest::digest(paste(query, retmax),
+                                             algo = "xxhash64"), ".json")
+  cp <- file.path(tools::R_user_dir("biblioIntegrator", "cache"), cache_key)
+  provenance_details <- NULL
+  if (isTRUE(use_cache) && .bi_cache_on() && file.exists(cp)) {
+    d <- as.data.frame(jsonlite::read_json(cp, simplifyVector = TRUE),
+                       check.names = FALSE)
+    provenance_details <- "cache=hit"
   } else {
-    s=.bi_eutils("esearch.fcgi",paste0("term=",utils::URLencode(query,reserved=TRUE),"&retmax=",retmax,"&retstart=0"),email)
-    ids=s$esearchresult$idlist; if(!length(ids))stop("No PubMed records for query.",call.=FALSE)
-    if(as.integer(s$esearchresult$count)>retmax)warning("PubMed reports ",s$esearchresult$count," hits; keeping the first ",retmax,".",call.=FALSE)
-    js=.bi_eutils("esummary.fcgi",paste0("id=",paste(ids,collapse=",")),email)
-    recs=js$result[setdiff(names(js$result),"uids")]
-    g=function(r,f,d="") { v=r[[f]]; if(is.null(v))d else v }
-    d=data.frame(title=vapply(recs,function(r)g(r,"title"),character(1L)),
-      year=suppressWarnings(as.integer(substr(vapply(recs,function(r)g(r,"pubdate",""),character(1L)),1L,4L))),
-      doi=vapply(recs,function(r){ a=g(r,"elocationid",""); m=regmatches(a,regexpr("10\\.[0-9]{4,}/[^ ]+",a)); if(length(m))m else "" },character(1L)),
-      authors=vapply(recs,function(r).bi_pubmed_authors(g(r,"authors",list())),character(1L)),
-      keywords="",citations=0,source=vapply(recs,function(r)g(r,"source"),character(1L)),
-      abstract="",stringsAsFactors=FALSE,check.names=FALSE)
-    if(isTRUE(.bi_cache_on()))jsonlite::write_json(d,cp,auto_unbox=TRUE)
+    first <- .bi_esearch(query, min(retmax, 9999L), 0L, tool, email, key,
+                         max_retries)
+    if (!is.null(first$error) && retmax <= 9999L)
+      stop("NCBI E-utilities esearch error: ", first$error, call. = FALSE)
+    count <- first$count
+    ids <- first$ids
+    partitions <- 1L
+    rate_limit <- first$rate_limit
+    if (!is.null(first$error) || (retmax > 9999L && count > 9999L)) {
+      state <- new.env(parent = emptyenv())
+      state$ids <- character(); state$partitions <- 0L
+      state$errors <- character(); state$rate_limit <- rate_limit
+      .bi_pubmed_partition(query, retmax, tool, email, key, max_retries,
+                           as.Date("1800-01-01"), Sys.Date() + 366L, state)
+      ids <- state$ids
+      partitions <- state$partitions
+      rate_limit <- state$rate_limit
+      if (!length(ids) && length(state$errors))
+        stop("NCBI E-utilities esearch error: ", state$errors[1L],
+             call. = FALSE)
+      # reconciliacao: PMIDs unicos contra o count total reportado
+      expected <- if (is.na(count)) length(unique(ids)) else min(count, retmax)
+      if (length(unique(ids)) != expected)
+        warning("PubMed reconciliation: expected ", expected,
+                " unique PMIDs (count = ", count, ", retmax = ", retmax,
+                ") but partitioned retrieval returned ",
+                length(unique(ids)), ". Records without a publication ",
+                "date in range, or a single day above 9,999, can cause ",
+                "this shortfall.", call. = FALSE)
+    }
+    ids <- unique(ids)
+    if (length(ids) > retmax) ids <- ids[seq_len(retmax)]
+    if (!length(ids)) stop("No PubMed records for query.", call. = FALSE)
+    if (!is.na(count) && count > retmax)
+      warning("PubMed reports ", count, " hits; keeping the first ",
+              retmax, ".", call. = FALSE)
+    chunks <- split(ids, ceiling(seq_along(ids) / 200L))
+    recs <- list()
+    for (chunk in chunks) {
+      js <- .bi_eutils("esummary.fcgi",
+                       list(id = paste(chunk, collapse = ",")),
+                       tool, email, key, max_retries)
+      rate_limit <- attr(js, "rate_limit")
+      result <- js$result
+      if (is.null(result))
+        stop("NCBI E-utilities returned no esummary result.", call. = FALSE)
+      for (pmid in chunk) {
+        r <- result[[pmid]]
+        if (!is.null(r)) recs[[pmid]] <- r
+      }
+    }
+    if (!length(recs)) stop("No PubMed records for query.", call. = FALSE)
+    g <- function(r, f) {
+      v <- r[[f]]
+      if (is.null(v) || length(v) == 0L) "" else as.character(v)[1L]
+    }
+    pmids <- names(recs)
+    d <- data.frame(
+      pmid = pmids,
+      title = vapply(recs, g, character(1L), f = "title"),
+      year = suppressWarnings(as.integer(substr(
+        vapply(recs, function(r) {
+          v <- g(r, "pubdate"); if (nzchar(v)) v else g(r, "sortpubdate")
+        }, character(1L)), 1L, 4L))),
+      doi = vapply(recs, .bi_pubmed_doi, character(1L)),
+      authors = vapply(recs, function(r)
+        .bi_pubmed_authors(r$authors %||% list()), character(1L)),
+      keywords = "", citations = 0,
+      source = vapply(recs, g, character(1L), f = "source"),
+      abstract = "", stringsAsFactors = FALSE, check.names = FALSE)
+    if (isTRUE(.bi_cache_on())) {
+      dir.create(dirname(cp), recursive = TRUE, showWarnings = FALSE)
+      jsonlite::write_json(d, cp, auto_unbox = TRUE)
+    }
+    provenance_details <- paste0(
+      "count=", count, "; retrieved=", nrow(d), "; partitions=",
+      partitions, "; api_key=", if (is.null(key)) "absent" else "present")
+    if (!is.null(rate_limit) && is.finite(rate_limit$remaining))
+      provenance_details <- paste0(provenance_details,
+                                   "; ratelimit_remaining=",
+                                   format(rate_limit$remaining))
   }
-  as_biblio_project(d,source=paste0("pubmed:",query))
+  x <- as_biblio_project(d, source = paste0("pubmed:", query))
+  if ("pmid" %in% names(d)) x$works$pmid <- as.character(d$pmid)
+  if (!is.null(provenance_details))
+    x <- .bi_add_provenance(x, "biblio_import_pubmed", provenance_details)
+  x
 }
 
 #' Convert to bibliometrix field-tag data
@@ -274,9 +538,17 @@ biblio_import_pubmed <- function(query,retmax=100L,email=NULL,use_cache=TRUE) {
 #' nrow(to_bibliometrix(as_biblio_project(head(example_biblio()))))
 #' names(to_bibliometrix(as_biblio_project(example_biblio())))
 to_bibliometrix <- function(x) {
-  w=x$works; au=tapply(x$authors$display_name[match(x$authorships$author_id,x$authors$author_id)],x$authorships$work_id,paste,collapse=";")
-  kw=tapply(x$keywords$keyword,x$keywords$work_id,paste,collapse=";")
-  data.frame(TI=w$title,PY=w$year,DI=w$doi,SO=w$source,TC=w$cited_by_count,AU=unname(au[w$work_id]),DE=unname(kw[w$work_id]),stringsAsFactors=FALSE)
+  w=x$works
+  grp <- function(vals, ids) { if (!length(vals)) return(rep("", nrow(w)))
+    v=tapply(vals, ids, paste, collapse=";"); out=unname(v[w$work_id]); out[is.na(out)]=""; as.character(out) }
+  au=grp(x$authors$display_name[match(x$authorships$author_id,x$authors$author_id)], x$authorships$work_id)
+  kw=grp(x$keywords$keyword, x$keywords$work_id)
+  cr=if (!is.null(x$references) && nrow(x$references)) grp(x$references$cited_id, x$references$citing_id) else rep("",nrow(w))
+  chr <- function(v) { v=as.character(v %||% rep("",nrow(w))); v[is.na(v)]=""; v }
+  data.frame(TI=chr(w$title),PY=.bi_as_integer(w$year),DI=chr(w$doi),SO=chr(w$source),
+             TC=.bi_as_numeric(w$cited_by_count),AU=au,DE=kw,
+             AB=chr(w$abstract),CR=cr,C1=chr(w$affiliations),UT=chr(w$work_id),
+             stringsAsFactors=FALSE)
 }
 
 #' Diagnose corpus quality
@@ -314,7 +586,8 @@ biblio_health <- function(x) {
 #' nrow(deduplicate_biblio(x)$works)
 #' attr(deduplicate_biblio(x),"dedup_log")
 #' d <- example_biblio(); d$title[2] <- gsub("Soil","Soill",d$title[2])
-#' d$doi[2] <- "10/x/fake"; nrow(deduplicate_biblio(as_biblio_project(d),"fuzzy")$works)
+#' d$doi[2] <- "10/x/fake"
+#' if (requireNamespace("stringdist", quietly=TRUE)) nrow(deduplicate_biblio(as_biblio_project(d),"fuzzy")$works)
 deduplicate_biblio <- function(x, method=c("doi_title_year","fuzzy"),threshold=0.10) {
   # match.arg: um metodo nao implementado precisa PARAR, e nao ser aceito e
   # ignorado (era o caso antes: method="title" devolvia o mesmo resultado)

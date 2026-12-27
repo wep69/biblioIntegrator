@@ -29,5 +29,6 @@ x <- as_biblio_project(rbind(example_biblio(),example_biblio()[1,])); deduplicat
 nrow(deduplicate_biblio(x)$works)
 attr(deduplicate_biblio(x),"dedup_log")
 d <- example_biblio(); d$title[2] <- gsub("Soil","Soill",d$title[2])
-d$doi[2] <- "10/x/fake"; nrow(deduplicate_biblio(as_biblio_project(d),"fuzzy")$works)
+d$doi[2] <- "10/x/fake"
+if (requireNamespace("stringdist", quietly=TRUE)) nrow(deduplicate_biblio(as_biblio_project(d),"fuzzy")$works)
 }

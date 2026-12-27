@@ -2,7 +2,7 @@
 % Please edit documentation in R/geo.R
 \name{biblium_geo}
 \alias{biblium_geo}
-\title{Geographic analysis with Biblium 2.16}
+\title{Geographic analysis with Biblium 2.19}
 \usage{
 biblium_geo(x, python = NULL)
 }

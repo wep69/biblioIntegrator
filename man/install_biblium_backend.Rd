@@ -7,7 +7,7 @@
 install_biblium_backend(
   envname = "r-bibliointegrator",
   python = NULL,
-  version = "2.16.0",
+  version = "2.19.1",
   extras = NULL
 )
 }
@@ -18,22 +18,25 @@ install_biblium_backend(
 
 \item{version}{Biblium version.}
 
-\item{extras}{Optional Biblium extras (\code{"nlp"}, \code{"geo"}, \code{"ml"},
-\code{"interactive"}, \code{"llm"}, \code{"network"}, \code{"extra"}); installed as
-\code{biblium[extra,...]}. NLP topic models via scikit-learn need no extra;
-transformer-based models do.}
+\item{extras}{Optional Biblium extras (\code{"network"}, \code{"full"}, \code{"nlp"},
+\code{"geo"}, \code{"ml"}, \code{"interactive"}, \code{"llm"}, \code{"extra"}); installed as
+\code{biblium[extra,...]}. \code{"full"} includes every other extra. NLP topic
+models via scikit-learn need no extra; transformer-based models do.}
 }
 \value{
 Invisible virtual environment path.
 }
 \description{
-Install an isolated Biblium backend
+Classic virtualenv route, kept alongside the opt-in
+\code{\link[=biblium_require_backend]{biblium_require_backend()}} (reticulate/uv) provisioning. Biblium 2.19
+needs Python >= 3.10 (3.10--3.14).
 }
 \examples{
 \dontrun{
 install_biblium_backend()
-install_biblium_backend(version="2.16.0")
+install_biblium_backend(version="2.19.1")
 install_biblium_backend(envname="r-bibliointegrator")
-install_biblium_backend(extras="geo")
+install_biblium_backend(extras="network")
+install_biblium_backend(extras="full")
 }
 }

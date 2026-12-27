@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_crosstab}
 \alias{biblium_crosstab}
-\title{Cross-tabulation with Biblium 2.16}
+\title{Cross-tabulation with Biblium 2.19}
 \usage{
 biblium_crosstab(x, row, col, alpha = 0.05, python = NULL)
 }

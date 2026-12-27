@@ -48,3 +48,8 @@
 # "hidden files and directories" e "portable file names"
 ^vignettes/\.quarto$
 ^vignettes/\.pkgdown-quarto-tmp$
+# Fase A hygiene: dev tools and loose vignette files
+^tools$
+^vignettes/ORGANIZATION\.md$
+^vignettes/REFERENCES\.md$
+^vignettes/\.gitignore$

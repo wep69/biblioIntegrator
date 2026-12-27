@@ -4,20 +4,61 @@
 \alias{fetch_openalex}
 \title{Fetch works from OpenAlex}
 \usage{
-fetch_openalex(query, n = 25, mailto = NULL)
+fetch_openalex(
+  query,
+  n = 25,
+  mailto = NULL,
+  api_key = Sys.getenv("OPENALEX_API_KEY"),
+  per_page = 100L,
+  max_retries = 3L
+)
 }
 \arguments{
 \item{query}{Search string.}
 
 \item{n}{Maximum records requested.}
 
-\item{mailto}{Optional contact email for polite API use.}
+\item{mailto}{Deprecated and ignored since February 2026; kept for
+backward compatibility and not sent to the API.}
+
+\item{api_key}{OpenAlex API key. Defaults to the \code{OPENALEX_API_KEY}
+environment variable; empty means unauthenticated.}
+
+\item{per_page}{Page size, capped at 100.}
+
+\item{max_retries}{Retries on HTTP 429 (rate) and transient 5xx.}
 }
 \value{
-A \code{biblio_project}.
+A \code{biblio_project}. Besides the harmonized columns, \code{works}
+gains \code{sustainable_development_goals}, \code{author_orcids}, \code{raw_orcids}
+and \code{observed_orcids} (\code{"; "}-joined, \code{""} when absent);
+\code{authors$orcid} and \code{authorships$raw_orcid} /
+\code{authorships$observed_orcids} are added when authorships exist. No
+existing column is removed.
 }
 \description{
-Fetch works from OpenAlex
+Searches the OpenAlex works endpoint with cursor pagination
+(\verb{cursor=*}, then \code{meta$next_cursor}) until \code{n} records are collected,
+so requests above one page (and above 10,000 records) work. \code{per_page}
+is capped at 100, the current API maximum.
+}
+\details{
+Since February 2026 the OpenAlex API expects an API key in production
+and the old \code{mailto} polite pool is deprecated and ignored: \code{mailto} is
+kept only for backward compatibility, warns when supplied, and is not
+sent. Pass \code{api_key} or set the \code{OPENALEX_API_KEY} environment variable;
+the key travels in the \code{Authorization: Bearer} header (redacted in
+printed requests) and is never logged or stored. On HTTP 429 a
+per-second rate limit is retried with exponential backoff honoring
+\code{Retry-After}; a daily-budget limit (\code{X-RateLimit-Remaining-USD} at
+zero, or a \code{daily_budget} error) stops immediately with a
+\code{biblio_rate_limit} condition carrying the resume cursor.
+
+This package makes no use of the legacy \verb{/relationships/} filters, so
+there is nothing to migrate: any future link filtering should use
+\verb{/link-types/} (\code{link_type}), as legacy support ends 2027-03-01. The
+retired Aurora SDG field is never read; goals come from
+\code{sustainable_development_goals}.
 }
 \examples{
 \dontrun{

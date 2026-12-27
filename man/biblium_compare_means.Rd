@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_compare_means}
 \alias{biblium_compare_means}
-\title{Compare group means with Biblium 2.16}
+\title{Compare group means with Biblium 2.19}
 \usage{
 biblium_compare_means(
   x,

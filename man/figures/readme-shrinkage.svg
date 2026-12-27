@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='504.00pt' height='302.40pt' viewBox='0 0 504.00 302.40'>
+<g class='svglite'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+    .svglite text {
+      white-space: pre;
+    }
+    .svglite g.glyphgroup path {
+      fill: inherit;
+      stroke: none;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw1MDQuMDB8MC4wMHwzMDIuNDA='>
+    <rect x='0.00' y='0.00' width='504.00' height='302.40' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw1MDQuMDB8MC4wMHwzMDIuNDA=)'>
+<rect x='-0.000000000000064' y='0.00' width='504.00' height='302.40' style='stroke-width: 0.87; stroke: #FFFFFF; fill: #FFFFFF;' />
+</g>
+<defs>
+  <clipPath id='cpMjUuMjh8NDk5LjUyfDE4LjY0fDI2Ni4yMw=='>
+    <rect x='25.28' y='18.64' width='474.23' height='247.59' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMjUuMjh8NDk5LjUyfDE4LjY0fDI2Ni4yMw==)'>
+<rect x='25.28' y='18.64' width='474.23' height='247.59' style='stroke-width: 0.87; stroke: none; fill: #FFFFFF;' />
+<rect x='97.37' y='18.64' width='68.98' height='247.59' style='stroke-width: 0.87; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #009E73; fill-opacity: 0.15;' />
+<polyline points='111.57,238.23 111.57,223.49 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='111.57,230.86 46.84,230.86 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='46.84,238.23 46.84,223.49 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='178.33,179.28 178.33,164.54 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='178.33,171.91 102.02,171.91 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='102.02,179.28 102.02,164.54 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='248.27,120.33 248.27,105.59 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='248.27,112.96 161.22,112.96 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='161.22,120.33 161.22,105.59 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='477.96,61.37 477.96,46.64 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='477.96,54.01 85.81,54.01 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<polyline points='85.81,61.37 85.81,46.64 ' style='stroke-width: 1.07; stroke: #0072B2; stroke-linecap: butt;' />
+<circle cx='73.23' cy='230.86' r='2.42' style='stroke-width: 0.58; stroke: #D55E00;' />
+<circle cx='138.76' cy='171.91' r='2.42' style='stroke-width: 0.58; stroke: #D55E00;' />
+<circle cx='207.75' cy='112.96' r='2.42' style='stroke-width: 0.58; stroke: #D55E00;' />
+<circle cx='407.80' cy='54.01' r='2.42' style='stroke-width: 0.58; stroke: #D55E00;' />
+<circle cx='79.40' cy='230.86' r='2.42' style='stroke-width: 0.58; stroke: #0072B2; fill: #0072B2;' />
+<circle cx='140.42' cy='171.91' r='2.42' style='stroke-width: 0.58; stroke: #0072B2; fill: #0072B2;' />
+<circle cx='203.94' cy='112.96' r='2.42' style='stroke-width: 0.58; stroke: #0072B2; fill: #0072B2;' />
+<circle cx='235.45' cy='54.01' r='2.42' style='stroke-width: 0.58; stroke: #0072B2; fill: #0072B2;' />
+</g>
+<g clip-path='url(#cpMC4wMHw1MDQuMDB8MC4wMHwzMDIuNDA=)'>
+<polyline points='25.28,266.23 25.28,18.64 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<text x='21.25' y='233.33' text-anchor='end' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='4.80px' lengthAdjust='spacingAndGlyphs'>B</text>
+<text x='21.25' y='174.38' text-anchor='end' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='5.19px' lengthAdjust='spacingAndGlyphs'>C</text>
+<text x='21.25' y='115.43' text-anchor='end' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='4.80px' lengthAdjust='spacingAndGlyphs'>A</text>
+<text x='21.25' y='56.48' text-anchor='end' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='16.77px' lengthAdjust='spacingAndGlyphs'>small</text>
+<polyline points='23.04,230.86 25.28,230.86 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<polyline points='23.04,171.91 25.28,171.91 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<polyline points='23.04,112.96 25.28,112.96 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<polyline points='23.04,54.01 25.28,54.01 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<polyline points='25.28,266.23 499.52,266.23 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<polyline points='131.86,268.47 131.86,266.23 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<polyline points='269.83,268.47 269.83,266.23 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<polyline points='407.80,268.47 407.80,266.23 ' style='stroke-width: 0.85; stroke-linecap: butt;' />
+<text x='131.86' y='275.21' text-anchor='middle' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='10.00px' lengthAdjust='spacingAndGlyphs'>0.2</text>
+<text x='269.83' y='275.21' text-anchor='middle' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='10.00px' lengthAdjust='spacingAndGlyphs'>0.4</text>
+<text x='407.80' y='275.21' text-anchor='middle' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='10.00px' lengthAdjust='spacingAndGlyphs'>0.6</text>
+<text x='262.40' y='285.13' text-anchor='middle' style='font-size: 9.00px; font-family: "Liberation Sans";' textLength='232.25px' lengthAdjust='spacingAndGlyphs'>Estimate (filled: posterior median + widest HDI; open: raw)</text>
+<text x='25.28' y='11.91' style='font-size: 10.80px; font-weight: bold; font-family: "Liberation Sans";' textLength='173.94px' lengthAdjust='spacingAndGlyphs'>Shrinkage (beta_binomial, level 1)</text>
+<text x='25.28' y='296.43' style='font-size: 7.20px;fill: #4D4D4D; font-family: "Liberation Sans";' textLength='107.17px' lengthAdjust='spacingAndGlyphs'>Shaded band: ROPE [0.15; 0.25].</text>
+</g>
+</g>
+</svg>

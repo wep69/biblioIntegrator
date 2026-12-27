@@ -3,6 +3,31 @@
 # Uses ellmer when available, falls back to httr2
 
 # --- Configuration ---
+# A chave real vive so neste ambiente interno: nunca em options() nem no
+# retorno de llm_configure()/llm_get_config() (que devolvem copia mascarada).
+.bi_llm_env <- new.env(parent = emptyenv())
+.bi_llm_redact <- function(config) {
+  if (is.null(config)) return(NULL)
+  config$has_api_key <- isTRUE(config$has_api_key) ||
+    (isTRUE(nzchar(config$api_key %||% "")) && !identical(config$api_key, "***"))
+  config$api_key <- if (isTRUE(config$has_api_key)) "***" else ""
+  config
+}
+.bi_llm_internal <- function() {
+  config <- .bi_llm_env$config
+  if (is.null(config)) config <- getOption("biblioIntegrator.llm", NULL)
+  if (is.null(config)) return(NULL)
+  if (is.null(config$api_key) || !nzchar(config$api_key) ||
+      identical(config$api_key, "***")) {
+    config$api_key <- switch(config$provider %||% "",
+      "ollama" = Sys.getenv("OLLAMA_API_KEY", ""),
+      "gemini" = Sys.getenv("GOOGLE_API_KEY", Sys.getenv("GEMINI_API_KEY", "")),
+      "openai" = Sys.getenv("OPENAI_API_KEY", ""),
+      "anthropic" = Sys.getenv("ANTHROPIC_API_KEY", ""),
+      "huggingface" = Sys.getenv("HF_API_KEY", ""), "")
+  }
+  config
+}
 
 #' Configure LLM provider for biblioIntegrator
 #'
@@ -51,7 +76,7 @@ llm_configure <- function(provider = "ollama", api_key = NULL,
   if (is.null(api_key)) {
     api_key <- switch(provider,
       "ollama"        = Sys.getenv("OLLAMA_API_KEY", ""),
-      "gemini"        = Sys.getenv("GOOGLE_API_KEY", ""),
+      "gemini"        = Sys.getenv("GOOGLE_API_KEY", Sys.getenv("GEMINI_API_KEY", "")),
       "openai"        = Sys.getenv("OPENAI_API_KEY", ""),
       "anthropic"     = Sys.getenv("ANTHROPIC_API_KEY", ""),
       "huggingface"   = Sys.getenv("HF_API_KEY", "")
@@ -89,8 +114,9 @@ llm_configure <- function(provider = "ollama", api_key = NULL,
     max_tokens  = as.integer(max_tokens)
   )
 
-  options(biblioIntegrator.llm = config)
-  invisible(config)
+  .bi_llm_env$config <- config
+  options(biblioIntegrator.llm = .bi_llm_redact(config))
+  invisible(.bi_llm_redact(config))
 }
 
 #' Get current LLM configuration
@@ -100,7 +126,9 @@ llm_configure <- function(provider = "ollama", api_key = NULL,
 #' @examples
 #' llm_get_config()
 llm_get_config <- function() {
-  getOption("biblioIntegrator.llm", NULL)
+  # copia mascarada: a chave nunca sai por aqui (has_api_key indica presenca)
+  cfg <- .bi_llm_env$config %||% getOption("biblioIntegrator.llm", NULL)
+  .bi_llm_redact(cfg)
 }
 
 #' Check if LLM is configured and available
@@ -116,7 +144,7 @@ llm_get_config <- function() {
 #' llm_status(provider = "ollama")
 #' }
 llm_status <- function(provider = NULL, verbose = TRUE) {
-  config <- llm_get_config()
+  config <- .bi_llm_internal()
 
   if (is.null(provider)) {
     if (is.null(config)) {
@@ -187,7 +215,7 @@ llm_status <- function(provider = NULL, verbose = TRUE) {
 .llm_chat <- function(messages, provider = NULL, model = NULL,
                       temperature = NULL, max_tokens = NULL,
                       json_mode = FALSE) {
-  config <- llm_get_config()
+  config <- .bi_llm_internal()
 
   if (is.null(config)) {
     stop("LLM not configured. Run llm_configure() first.", call. = FALSE)
@@ -302,8 +330,9 @@ llm_status <- function(provider = NULL, verbose = TRUE) {
         body$systemInstruction <- list(parts = list(list(text = system_msg[[1]]$content)))
       }
 
-      url <- paste0(config$base_url, "/models/", model, ":generateContent?key=", config$api_key)
+      url <- paste0(config$base_url, "/models/", model, ":generateContent")
       httr2::request(url) |>
+        httr2::req_headers(`x-goog-api-key` = config$api_key) |>
         httr2::req_body_json(body)
     },
     "anthropic" = {

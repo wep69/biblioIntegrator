@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_diversity}
 \alias{biblium_diversity}
-\title{Diversity indices with Biblium 2.16}
+\title{Diversity indices with Biblium 2.19}
 \usage{
 biblium_diversity(
   x,

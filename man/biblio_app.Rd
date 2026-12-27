@@ -2,7 +2,7 @@
 % Please edit documentation in R/workflow_ui.R
 \name{biblio_app}
 \alias{biblio_app}
-\title{Interactive bibliometric workbench}
+\title{Interactive bibliometric workbench (item 84)}
 \usage{
 biblio_app(data = NULL)
 }
@@ -13,7 +13,16 @@ biblio_app(data = NULL)
 A Shiny application object.
 }
 \description{
-Interactive bibliometric workbench
+Refactored from static tabs to a \code{bslib} layout (responsive cards)
+when \code{bslib} (Suggests) is available, falling back to the classic
+Shiny navbar otherwise -- the fallback is declared in the UI
+footer, never silent. Reactive filters (\code{top_n}, year range,
+keyword), an uncertainty view (on-demand \code{\link[=biblio_boot_impact]{biblio_boot_impact()}}
+stability intervals, computed only when requested), direct
+downloads of the calibrated trajectory figure
+(\code{\link[=biblio_save_figure]{biblio_save_figure()}}), the formatted annual table
+(\code{\link[=biblio_table]{biblio_table()}}, CSV of the display form) and the reproducible
+report, and clean session shutdown (\code{onSessionEnded}).
 }
 \examples{
 \dontrun{

@@ -16,7 +16,9 @@ A list with availability, Python path and Biblium version.
 Status of the optional Biblium Python backend
 }
 \examples{
+\dontrun{
 biblium_backend_status()
 python_backend_status()
 names(biblium_backend_status())
+}
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/python.R
 \name{biblium_compare_groups}
 \alias{biblium_compare_groups}
-\title{Compare bibliometric groups with Biblium 2.16}
+\title{Compare bibliometric groups with Biblium 2.19}
 \usage{
 biblium_compare_groups(
   x,

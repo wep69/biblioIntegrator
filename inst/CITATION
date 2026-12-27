@@ -1,0 +1,20 @@
+citHeader("To cite biblioIntegrator in publications use:")
+
+year <- sub("-.*", "", meta$Date)
+if (!length(year) || !nzchar(year)) year <- format(Sys.Date(), "%Y")
+vers <- meta$Version
+
+bibentry(
+  bibtype  = "Manual",
+  title    = "biblioIntegrator: Harmonized, Comparative and Network-Based Bibliometric Analysis",
+  author   = c(
+    person("Walter Esfrain", "Pereira",
+           email = "walterufpb@yahoo.com.br",
+           comment = c(ORCID = "0000-0003-1085-0191")),
+    person("Magali Haidee", "Pereira Martinez",
+           comment = c(ORCID = "0009-0009-5419-959X"))
+  ),
+  year     = year,
+  note     = paste("R package version", vers),
+  url      = "https://github.com/wep69/biblioIntegrator"
+)

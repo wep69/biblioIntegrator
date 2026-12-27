@@ -7,24 +7,83 @@
 #' head(to_biblium(as_biblio_project(example_biblio())),3)
 #' names(to_biblium(as_biblio_project(example_biblio())))
 to_biblium <- function(x) {
-  w=x$works; au=tapply(x$authors$display_name[match(x$authorships$author_id,x$authors$author_id)],x$authorships$work_id,paste,collapse="; "); kw=tapply(x$keywords$keyword,x$keywords$work_id,paste,collapse="; ")
-  src=if(!is.null(w$source)) as.character(w$source) else rep(NA_character_,nrow(w))
-  data.frame(Title=w$title,Year=w$year,Authors=unname(au[w$work_id]),`Author Keywords`=unname(kw[w$work_id]),Source=src,check.names=FALSE,stringsAsFactors=FALSE)
+  w=x$works
+  grp <- function(vals, ids) { if (!length(vals)) return(rep("", nrow(w)))
+    v=tapply(vals, ids, paste, collapse="; "); out=unname(v[w$work_id]); out[is.na(out)]=""; as.character(out) }
+  au=grp(x$authors$display_name[match(x$authorships$author_id,x$authors$author_id)], x$authorships$work_id)
+  kw=grp(x$keywords$keyword, x$keywords$work_id)
+  refs=if (!is.null(x$references) && nrow(x$references)) grp(x$references$cited_id, x$references$citing_id) else rep("",nrow(w))
+  chr <- function(v) { v=as.character(v %||% rep("",nrow(w))); v[is.na(v)]=""; .bi_strip_nul(v) }
+  src=chr(w$source)
+  # `Source` (existente) e `Sources` (nome que o Biblium espera na
+  # diversidade) coexistem: nenhum campo antigo e removido.
+  data.frame(Title=chr(w$title),Year=.bi_as_integer(w$year),Authors=au,
+             `Author Keywords`=kw,Source=src,Sources=src,
+             Abstract=chr(w$abstract),DOI=chr(w$doi),
+             `Cited by`=.bi_as_numeric(w$cited_by_count),
+             Affiliations=chr(w$affiliations),References=refs,
+             check.names=FALSE,stringsAsFactors=FALSE)
 }
 
+.bi_bridge_path <- function() {
+  path=system.file("python",package="biblioIntegrator")
+  if (!nzchar(path) || !file.exists(file.path(path,"biblium_bridge.py")))
+    stop("Python bridge not found (system.file('python', package='biblioIntegrator') = ",
+         dQuote(path), "). Reinstall biblioIntegrator.", call.=FALSE)
+  path
+}
+.bi_py_initialized <- function() {
+  requireNamespace("reticulate",quietly=TRUE) &&
+    isTRUE(tryCatch(reticulate::py_available(initialize=FALSE),error=function(e)FALSE))
+}
+.bi_same_python <- function(a,b) {
+  if (is.null(a)||is.null(b)||!nzchar(a)||!nzchar(b)) return(FALSE)
+  identical(tolower(normalizePath(a,winslash="/",mustWork=FALSE)),
+            tolower(normalizePath(b,winslash="/",mustWork=FALSE)))
+}
+# Disponibilidade sem inicializar Python (relatorio/backend_status/exemplos):
+# so responde TRUE com cache valido ou interpretador ja inicializado.
+.bi_biblium_available_no_init <- function() {
+  if (!is.null(.bi_status_cache$status)) return(isTRUE(.bi_status_cache$status$available))
+  if (!.bi_py_initialized()) return(FALSE)
+  isTRUE(tryCatch(biblium_backend_status()$available,error=function(e)FALSE))
+}
 # Chamada unica a ponte Python: importa o modulo uma vez por chamada, captura o
 # stderr do Python (onde o Biblium emite avisos) e o reemite como warning do R,
 # pois tryCatch(warning=) e suppressWarnings() nao alcancam o stderr externo.
 .bi_bridge_call <- function(fun, args, python=NULL) {
-  st=biblium_backend_status(python); if(!isTRUE(st$available)) stop("Biblium backend is unavailable or not importable. Run install_biblium_backend().",call.=FALSE)
-  path=system.file("python",package="biblioIntegrator"); mod=reticulate::import_from_path("biblium_bridge",path=path,convert=TRUE)
-  out=NULL; saida <- reticulate::py_capture_output(out <- do.call(mod[[fun]],args))
+  st=biblium_backend_status(python); if(!isTRUE(st$available)) stop("Biblium backend is unavailable or not importable. Run biblium_require_backend() (reticulate/uv, opt-in) or install_biblium_backend().",call.=FALSE)
+  path=.bi_bridge_path(); mod=reticulate::import_from_path("biblium_bridge",path=path,convert=TRUE)
+  if (is.null(mod[[fun]]))
+    stop("Biblium bridge function '", fun, "' is missing from the installed ",
+         "biblium_bridge.py; reinstall biblioIntegrator.", call.=FALSE)
+  out=NULL
+  saida <- tryCatch(
+    reticulate::py_capture_output(out <- do.call(mod[[fun]], .bi_strip_nul(args))),
+    error=function(e) stop("Biblium bridge call '", fun, "' failed ",
+                           "(biblium ", st$version %||% "?", "): ",
+                           conditionMessage(e), call.=FALSE))
   if (nzchar(trimws(saida))) warning(trimws(saida), call.=FALSE)
-  out
+  .bi_strip_nul(out)
+}
+
+# Seleciona o interpretador: caminho dentro de um venv (pyvenv.cfg dois
+# niveis acima de bin/python ou Scripts/python.exe) precisa de
+# use_virtualenv() -- use_python() resolve o symlink do venv para o Python
+# do sistema e perde os site-packages do ambiente (reticulate 1.48).
+.bi_use_python <- function(py) {
+  root <- dirname(dirname(py))
+  if (file.exists(file.path(root, "pyvenv.cfg")))
+    reticulate::use_virtualenv(root, required=TRUE)
+  else
+    reticulate::use_python(py, required=TRUE)
+  invisible(py)
 }
 
 .bi_python <- function(python=NULL) {
-  if(!is.null(python)) return(normalizePath(python,winslash="/",mustWork=FALSE))
+  # sem normalizePath: resolver o symlink de um venv apontaria para o
+  # Python do sistema e esconderia o ambiente (ver .bi_use_python)
+  if(!is.null(python)) return(path.expand(python))
   e=Sys.getenv("BIBLIOINTEGRATOR_PYTHON",unset=""); if(nzchar(e))return(e)
   o=getOption("biblioIntegrator.python",NULL); if(!is.null(o))return(o)
   NULL
@@ -34,22 +93,171 @@ to_biblium <- function(x) {
 # documentacao para nao deslocar o roxygen da funcao exportada
 .bi_status_cache <- new.env(parent=emptyenv())
 
+# --- Fase C (itens 29-30): provisionamento opt-in e higienizacao -----------
+# Extras publicados pelo biblium 2.19.1 no PyPI (conferidos em 2026-12-26):
+# core sem extra; [network] e [full] sao os atalhos recomendados.
+.bi_biblium_extras <- c("nlp","geo","ml","interactive","llm","network","extra","full")
+
+.bi_validate_extras <- function(extras) {
+  if (is.null(extras)) return(NULL)
+  extras <- unique(match.arg(extras, .bi_biblium_extras, several.ok=TRUE))
+  if ("full" %in% extras && length(extras) > 1L)
+    warning("extras=\"full\" already includes every other extra; ",
+            "the remaining extras are redundant.", call.=FALSE)
+  extras
+}
+
+# Especificacao PEP 508 passada ao reticulate::py_require()/pip.
+.bi_biblium_requirement <- function(extras=NULL, version=">=2.19.1") {
+  extras <- .bi_validate_extras(extras)
+  paste0("biblium",
+         if (length(extras)) paste0("[", paste(extras, collapse=","), "]"),
+         version)
+}
+
+# Opt-out do ambiente gerenciado (uv): infra sem internet ou Python proprio.
+.bi_managed_venv_optout <- function()
+  identical(tolower(trimws(Sys.getenv("RETICULATE_USE_MANAGED_VENV", unset=""))), "no")
+
+# Provisionamento preguiçoso opt-in: so declara requisitos quando o usuario
+# pede (biblium_require_backend()) ou liga a opcao/variavel abaixo. Nunca e
+# chamado por padrao, logo importar o pacote nao toca rede nem Python.
+.bi_require_optin <- function()
+  isTRUE(getOption("biblioIntegrator.biblium_require", FALSE)) ||
+    tolower(trimws(Sys.getenv("BIBLIOINTEGRATOR_BIBLIUM_REQUIRE", unset=""))) %in% c("1","true","yes")
+
+.bi_py_require <- function(extras=NULL, version=">=2.19.1") {
+  spec <- .bi_biblium_requirement(extras, version)
+  if (.bi_managed_venv_optout())
+    stop("RETICULATE_USE_MANAGED_VENV=\"no\" disables reticulate's managed ",
+         "environment (uv), so biblium cannot be provisioned automatically. ",
+         "Install it yourself (pip install ", spec, ", Python >= 3.10) and ",
+         "point enable_python_backend() at that interpreter, or use ",
+         "install_biblium_backend().", call.=FALSE)
+  if (!requireNamespace("reticulate", quietly=TRUE))
+    stop("Install 'reticulate' (>= 1.45) to provision the Biblium backend, ",
+         "or install biblium yourself and use enable_python_backend().",
+         call.=FALSE)
+  if (utils::packageVersion("reticulate") < "1.41")
+    stop("reticulate >= 1.41 is required for py_require()/uv provisioning ",
+         "(>= 1.45 recommended); found ",
+         as.character(utils::packageVersion("reticulate")), ".", call.=FALSE)
+  if (!exists("py_require", envir=asNamespace("reticulate"), inherits=FALSE))
+    stop("This reticulate build does not export py_require(); update ",
+         "reticulate (>= 1.45) or use install_biblium_backend().", call.=FALSE)
+  if (.bi_py_initialized()) {
+    st <- tryCatch(biblium_backend_status(), error=function(e) NULL)
+    if (isTRUE(st$available)) return(invisible(spec))
+    stop("Python is already initialized in this R session without an ",
+         "importable biblium, so py_require() can no longer provision it. ",
+         "Restart R and call biblium_require_backend() before any Python ",
+         "use, or use install_biblium_backend() + enable_python_backend().",
+         call.=FALSE)
+  }
+  reticulate::py_require(spec, python_version=">=3.10")
+  .bi_status_cache$status <- NULL
+  invisible(spec)
+}
+
+#' Provision the Biblium backend on demand (reticulate + uv)
+#'
+#' Opt-in, lazy provisioning for Biblium 2.19: declares
+#' `reticulate::py_require("biblium>=2.19.1", python_version = ">=3.10")`
+#' (with extras, e.g. `"biblium[network]>=2.19.1"` or
+#' `"biblium[full]>=2.19.1"`), so reticulate's `uv` back-end creates an
+#' ephemeral environment the first time Python is initialized. Nothing is
+#' downloaded until then, and nothing happens at package load: call this
+#' explicitly, or set `options(biblioIntegrator.biblium_require = TRUE)` /
+#' `BIBLIOINTEGRATOR_BIBLIUM_REQUIRE=1` to have the first backend status
+#' check declare the requirement. The classic
+#' [install_biblium_backend()] virtualenv flow keeps working unchanged.
+#'
+#' Set `RETICULATE_USE_MANAGED_VENV="no"` to opt out of the managed
+#' environment (offline infrastructure, centrally managed Python): this
+#' function then fails with guidance instead of provisioning anything, and
+#' [enable_python_backend()] / [install_biblium_backend()] are the routes.
+#'
+#' @param extras Optional Biblium extras (`"network"`, `"full"`, `"nlp"`,
+#'   `"geo"`, `"ml"`, `"interactive"`, `"llm"`, `"extra"`); `"full"`
+#'   includes all the others.
+#' @param version PEP 508 version specifier appended to `biblium`.
+#' @return The declared requirement string, invisibly.
+#' @export
+#' @examples
+#' \dontrun{
+#' biblium_require_backend()
+#' biblium_require_backend(extras="network")
+#' biblium_require_backend(extras="full")
+#' biblium_backend_status()
+#' }
+biblium_require_backend <- function(extras=NULL, version=">=2.19.1") {
+  spec <- .bi_py_require(extras=extras, version=version)
+  message("Declared ", spec, " (Python >= 3.10) via reticulate::py_require(); ",
+          "the uv environment is created on first Python use.")
+  invisible(spec)
+}
+
+# Higienizacao de bytes NUL (item 30): resumos com codificacao corrompida
+# podem trazer \0, que strings do R nao representam e que quebra a conversao
+# reticulate. Aceita raw (bytes do Python), character, listas e data frames.
+.bi_strip_nul <- function(x) {
+  if (is.raw(x)) return(rawToChar(x[x != as.raw(0L)]))
+  # strings do R nao podem conter NUL: character ja esta limpo por construcao;
+  # o risco real sao bytes (raw) vindos do Python, tratados acima e na ponte
+  if (is.character(x)) return(x)
+  if (is.factor(x)) return(.bi_strip_nul(as.character(x)))
+  if (is.data.frame(x)) {
+    for (nm in names(x)) if (is.character(x[[nm]]) || is.factor(x[[nm]]) || is.raw(x[[nm]]))
+      x[[nm]] <- .bi_strip_nul(x[[nm]])
+    return(x)
+  }
+  if (is.list(x)) return(lapply(x, .bi_strip_nul))
+  x
+}
+
 #' Status of the optional Biblium Python backend
 #' @param python Optional Python executable.
 #' @return A list with availability, Python path and Biblium version.
 #' @export
 #' @examples
+#' \dontrun{
 #' biblium_backend_status()
 #' python_backend_status()
 #' names(biblium_backend_status())
+#' }
 biblium_backend_status <- function(python=NULL) {
+  py=.bi_python(python)
+  # interpretador ja inicializado com outro executavel: erro claro (antes
+  # try(silent=TRUE) escondia e o status descrevia outro Python)
+  if (.bi_py_initialized()) {
+    cur=tryCatch(reticulate::py_config()$python,error=function(e)NULL)
+    if (!is.null(py) && !.bi_same_python(py,cur)) {
+      .bi_status_cache$status <- NULL
+      stop("Python is already initialized with ", dQuote(cur %||% "<unknown>"),
+           "; cannot switch to ", dQuote(py),
+           " in this R session. Restart R and call enable_python_backend() ",
+           "before any Python use.", call.=FALSE)
+    }
+    if (!is.null(.bi_status_cache$status) &&
+        !.bi_same_python(.bi_status_cache$status$python, cur))
+      .bi_status_cache$status <- NULL
+  }
   if(is.null(python)&&!is.null(.bi_status_cache$status))return(.bi_status_cache$status)
-  if(!requireNamespace("reticulate",quietly=TRUE)) return(list(available=FALSE,python=NA_character_,version=NA_character_,reason="reticulate not installed"))
-  py=.bi_python(python); if(!is.null(py)) try(reticulate::use_python(py,required=FALSE),silent=TRUE)
+  # provisionamento preguiçoso somente sob opt-in explicito (item 29)
+  if (.bi_require_optin() && is.null(py) && !.bi_py_initialized() &&
+      !.bi_managed_venv_optout())
+    tryCatch(.bi_py_require(), error=function(e)
+      warning("Opt-in Biblium provisioning failed: ", conditionMessage(e),
+              call.=FALSE))
+  if(!requireNamespace("reticulate",quietly=TRUE)) return(list(available=FALSE,python=NA_character_,version=NA_character_,reason="reticulate not installed",reticulate_version=NA_character_,managed_venv_optout=.bi_managed_venv_optout()))
+  if(!is.null(py)&&!.bi_py_initialized())
+    tryCatch(.bi_use_python(py),
+             error=function(e) stop("Could not select Python ",dQuote(py),": ",
+                                    conditionMessage(e),call.=FALSE))
   ok=tryCatch(reticulate::py_module_available("biblium"),error=function(e)FALSE)
   ver=if(ok)tryCatch(as.character(reticulate::import("biblium",convert=TRUE)$`__version__`),error=function(e)NA_character_) else NA_character_
   cfg=tryCatch(reticulate::py_config(),error=function(e)NULL)
-  res=list(available=isTRUE(ok)&&!is.na(ver),python=if(is.null(cfg)) py %||% NA_character_ else cfg$python,version=ver,reason=if(ok&&!is.na(ver))"ok" else "Biblium could not be imported"); if(is.null(python)).bi_status_cache$status=res; res
+  res=list(available=isTRUE(ok)&&!is.na(ver),python=if(is.null(cfg)) py %||% NA_character_ else cfg$python,version=ver,reason=if(ok&&!is.na(ver))"ok" else "Biblium could not be imported",reticulate_version=as.character(utils::packageVersion("reticulate")),managed_venv_optout=.bi_managed_venv_optout()); if(is.null(python)).bi_status_cache$status=res; res
 }
 
 #' Backward-compatible Python backend status
@@ -57,33 +265,40 @@ biblium_backend_status <- function(python=NULL) {
 #' @return Same result as [biblium_backend_status()].
 #' @export
 #' @examples
+#' \dontrun{
 #' python_backend_status()
 #' names(python_backend_status())
 #' is.list(python_backend_status())
+#' }
 python_backend_status <- function(python=NULL) biblium_backend_status(python)
 
 #' Install an isolated Biblium backend
+#'
+#' Classic virtualenv route, kept alongside the opt-in
+#' [biblium_require_backend()] (reticulate/uv) provisioning. Biblium 2.19
+#' needs Python >= 3.10 (3.10--3.14).
 #' @param envname Virtual environment name or path.
 #' @param python Python executable used to create the environment.
 #' @param version Biblium version.
-#' @param extras Optional Biblium extras (`"nlp"`, `"geo"`, `"ml"`,
-#'   `"interactive"`, `"llm"`, `"network"`, `"extra"`); installed as
-#'   `biblium[extra,...]`. NLP topic models via scikit-learn need no extra;
-#'   transformer-based models do.
+#' @param extras Optional Biblium extras (`"network"`, `"full"`, `"nlp"`,
+#'   `"geo"`, `"ml"`, `"interactive"`, `"llm"`, `"extra"`); installed as
+#'   `biblium[extra,...]`. `"full"` includes every other extra. NLP topic
+#'   models via scikit-learn need no extra; transformer-based models do.
 #' @return Invisible virtual environment path.
 #' @export
 #' @examples
 #' \dontrun{
 #' install_biblium_backend()
-#' install_biblium_backend(version="2.16.0")
+#' install_biblium_backend(version="2.19.1")
 #' install_biblium_backend(envname="r-bibliointegrator")
-#' install_biblium_backend(extras="geo")
+#' install_biblium_backend(extras="network")
+#' install_biblium_backend(extras="full")
 #' }
-install_biblium_backend <- function(envname="r-bibliointegrator",python=NULL,version="2.16.0",extras=NULL) {
-  if(!requireNamespace("reticulate",quietly=TRUE)) stop("Install 'reticulate'.",call.=FALSE)
-  if(!is.null(extras)) { extras=match.arg(extras,c("nlp","geo","ml","interactive","llm","network","extra"),several.ok=TRUE); extras=unique(extras) }
+install_biblium_backend <- function(envname="r-bibliointegrator",python=NULL,version="2.19.1",extras=NULL) {
+  extras=.bi_validate_extras(extras)
+  if(!requireNamespace("reticulate",quietly=TRUE)) stop("Install 'reticulate' (>= 1.45).",call.=FALSE)
   if(!reticulate::virtualenv_exists(envname)) reticulate::virtualenv_create(envname=envname,python=python)
-  pkgs=c(paste0("biblium",if(length(extras))paste0("[",paste(extras,collapse=","),"]"),"==",version),"huggingface_hub","plotly")
+  pkgs=c(.bi_biblium_requirement(extras,paste0("==",version)),"huggingface_hub","plotly")
   reticulate::py_install(pkgs,envname=envname,pip=TRUE)
   .bi_status_cache$status <- NULL; p=reticulate::virtualenv_python(envname); message("Set options(biblioIntegrator.python = ",dQuote(p),") before initializing Python."); invisible(p)
 }
@@ -104,9 +319,9 @@ install_biblium_backend <- function(envname="r-bibliointegrator",python=NULL,ver
 #' enable_python_backend(Sys.which("python"))
 #' enable_python_backend(reticulate::virtualenv_python("r-bibliointegrator"))
 #' }
-enable_python_backend <- function(python) { options(biblioIntegrator.python=python); biblium_backend_status(python) }
+enable_python_backend <- function(python) { .bi_status_cache$status <- NULL; options(biblioIntegrator.python=python); biblium_backend_status(python) }
 
-#' Compare bibliometric groups with Biblium 2.16
+#' Compare bibliometric groups with Biblium 2.19
 #'
 #' Calls the public `BiblioGroup` association interface with permutation inference,
 #' then converts the result to the same R structure used by the native engine.
@@ -152,7 +367,7 @@ validate_biblium <- function(x,groups,entity=c("keyword","author"),permutations=
   list(comparison=data.frame(metric=c("chi_square","p_value","cramers_v"),native=c(a$chi_square,a$p_value,a$cramers_v),biblium=c(b$chi_square,b$p_value,b$cramers_v),difference=c(a$chi_square-b$chi_square,a$p_value-b$p_value,a$cramers_v-b$cramers_v)),native=a,biblium=b)
 }
 
-#' Diversity indices with Biblium 2.16
+#' Diversity indices with Biblium 2.19
 #'
 #' Shannon, Simpson and Gini indices over authors, keywords or sources, for the
 #' whole corpus (`"overall"`), per year (`"temporal"`) or per group (`"group"`).
@@ -192,7 +407,21 @@ biblium_diversity <- function(x,entity=c("keyword","author","source"),level=c("o
 # Converte quadro vindo do Python: preserva rotulos do Biblium (com espacos)
 # e remove o indice pandas, que quebra comparacoes em testes.
 .bi_pyframe <- function(x) {
-  d=as.data.frame(x,check.names=FALSE); attr(d,"pandas.index")<-NULL; rownames(d)<-NULL; d
+  if (is.null(x)) return(data.frame())
+  # vetor nomeado de uma coluna nao pode virar vetor atomico (item 8):
+  # as.data.frame() ja garante data.frame; fatores (pandas Categorical via
+  # reticulate >= 1.45) viram character e bytes NUL sao removidos (item 30)
+  d=as.data.frame(x,check.names=FALSE,stringsAsFactors=FALSE)
+  attr(d,"pandas.index")<-NULL; rownames(d)<-NULL
+  .bi_strip_nul(d)
+}
+# Quadro com rotulos na primeira coluna (matrizes do biblium): rotulos viram
+# rownames, como em .bi_table_labels().
+.bi_labelled_frame <- function(x) {
+  d=.bi_pyframe(x); if (ncol(d)<2L) return(d)
+  rn=as.character(d[[1L]]); d=d[,-1L,drop=FALSE]
+  if (!anyDuplicated(rn)) rownames(d)=rn
+  d
 }
 
 .bi_oa_cache_path <- function(start_year,end_year) {
@@ -200,7 +429,7 @@ biblium_diversity <- function(x,entity=c("keyword","author","source"),level=c("o
   file.path(d,sprintf("oa_years_%d_%d.csv",as.integer(start_year),as.integer(end_year)))
 }
 
-#' Representativeness against the OpenAlex benchmark with Biblium 2.16
+#' Representativeness against the OpenAlex benchmark with Biblium 2.19
 #'
 #' Compares the corpus year distribution to global OpenAlex counts through
 #' percentage-point differences (`compute_relative_representation()`). The
@@ -237,7 +466,7 @@ biblium_representativeness <- function(x,category="year",threshold=1.0,reference
     table=.bi_pyframe(ans$table),cached=cached),class="biblio_representation")
 }
 
-#' Compare group means with Biblium 2.16
+#' Compare group means with Biblium 2.19
 #'
 #' Compares a numeric work metric across groups with automatic test selection
 #' (t/Welch/Mann-Whitney for two groups; ANOVA/Welch-ANOVA/Kruskal-Wallis plus
@@ -310,7 +539,7 @@ validate_disruption <- function(x,focal_ids=NULL,python=NULL) {
   list(comparison=cmp,native=nat,biblium=bib)
 }
 
-#' SDG classification with Biblium 2.16
+#' SDG classification with Biblium 2.19
 #'
 #' Query-based matching (Scopus SDG queries) over titles or abstracts; returns
 #' binary SDG01-SDG17 flags per work.
@@ -333,7 +562,7 @@ biblium_sdg <- function(x,text=c("abstract","title"),python=NULL) {
     n_hits=sum(sdg$n_sdgs)),class="biblio_sdg")
 }
 
-#' Group classification with Biblium 2.16
+#' Group classification with Biblium 2.19
 #'
 #' Trains TF-IDF + scikit-learn classifiers per group (cross-validation) and
 #' reports accuracy/AUC/precision/recall/F1: a direct answer to whether groups
@@ -355,7 +584,7 @@ biblium_classify_groups <- function(x,groups,python=NULL) {
   structure(list(engine="biblium",performance=.bi_pyframe(ans$performance)),class="biblio_group_classification")
 }
 
-#' Topic models with Biblium 2.16 (tier-2 backend)
+#' Topic models with Biblium 2.19 (tier-2 backend)
 #'
 #' LDA/NMF over titles or abstracts via scikit-learn (no transformer stack
 #' needed). Tier-2: documented and tested, but outside the default plan blocks.
@@ -382,7 +611,7 @@ biblium_topics <- function(x,field=c("title","abstract"),model=c("LDA","NMF"),n_
     topics=.bi_pyframe(ans$topics),weights=.bi_pyframe(ans$weights),summary=.bi_pyframe(ans$summary)),class="biblio_topics")
 }
 
-#' Main path analysis with Biblium 2.16
+#' Main path analysis with Biblium 2.19
 #'
 #' Traversal-weight (SPC/SPLC/SPNP) main paths over the citation network:
 #' global, forward and backward paths plus key routes. Edges flow cited ->
@@ -402,7 +631,11 @@ biblium_main_path <- function(x,method=c("SPC","SPLC","SPNP"),python=NULL) {
   e=.bi_edges_native(x,"citation")
   if(!nrow(e)) stop("No citation edges: main path needs references (x$references with citing_id/cited_id).",call.=FALSE)
   e=e[!duplicated(e[,c("from","to")]),,drop=FALSE]
-  w=x$works; docs=data.frame(work_id=w$work_id,year=w$year,title=w$title,stringsAsFactors=FALSE)
+  bad=is.na(e$from)|is.na(e$to)|!nzchar(trimws(as.character(e$from)))|!nzchar(trimws(as.character(e$to)))
+  if(any(bad)) { warning("Dropping ",sum(bad)," citation edge(s) with missing endpoints in main path.",call.=FALSE); e=e[!bad,,drop=FALSE] }
+  if(!nrow(e)) stop("No citation edges with complete endpoints for main path.",call.=FALSE)
+  w=x$works; ttl=as.character(w$title); ttl[is.na(ttl)]=""
+  docs=data.frame(work_id=w$work_id,year=.bi_as_integer(w$year),title=ttl,stringsAsFactors=FALSE)
   ans=.bi_bridge_call("main_path",list(e$to,e$from,docs$work_id,docs$year,docs$title,method),python=python)
   structure(list(engine="biblium",method=method,
     n_nodes=as.integer(ans$n_nodes),n_edges=as.integer(ans$n_edges),
@@ -432,7 +665,7 @@ biblium_main_path <- function(x,method=c("SPC","SPLC","SPNP"),python=NULL) {
   v
 }
 
-#' Cross-tabulation with Biblium 2.16
+#' Cross-tabulation with Biblium 2.19
 #'
 #' Chi-squared (with assumption diagnostics), Fisher exact for 2x2 tables,
 #' effect sizes (Cramer's V, phi, contingency coefficient) and interpretation.
@@ -449,6 +682,10 @@ biblium_main_path <- function(x,method=c("SPC","SPLC","SPNP"),python=NULL) {
 #' }
 biblium_crosstab <- function(x,row,col,alpha=0.05,python=NULL) {
   x=as_biblio_project(x); r=.bi_categorical(x,row,"row"); c=.bi_categorical(x,col,"col")
+  ok=!is.na(r)&!is.na(c)&nzchar(trimws(r))&nzchar(trimws(c))
+  if(any(!ok)) warning("Dropping ",sum(!ok)," work(s) with missing row/col in crosstab.",call.=FALSE)
+  r=r[ok]; c=c[ok]
+  if(length(unique(r))<2L||length(unique(c))<2L) stop("Crosstab needs at least two non-missing levels in row and col.",call.=FALSE)
   ans=.bi_bridge_call("crosstab",list(r,c,as.numeric(alpha)),python=python)
   structure(list(engine="biblium",n_rows=as.integer(ans$n_rows),n_cols=as.integer(ans$n_cols),
     n_total=as.integer(ans$n_total),is_2x2=isTRUE(ans$is_2x2),
@@ -458,7 +695,7 @@ biblium_crosstab <- function(x,row,col,alpha=0.05,python=NULL) {
     class="biblio_crosstab")
 }
 
-#' Correlation matrix with Biblium 2.16
+#' Correlation matrix with Biblium 2.19
 #'
 #' Pearson/Spearman/Kendall correlations among work metrics with p-values.
 #' @param x A `biblio_project`.
@@ -487,7 +724,7 @@ biblium_correlate <- function(x,vars=c("citations","velocity","year"),method=c("
     class="biblio_correlation")
 }
 
-#' Citation pattern classification with Biblium 2.16
+#' Citation pattern classification with Biblium 2.19
 #'
 #' Classifies trajectories (Evergreen, Flash-in-the-pan, Delayed Recognition,
 #' Sleeping Beauty, Normal, Uncited, Too Recent) from OpenAlex yearly histories

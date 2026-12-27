@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering
+\caption{Disruption indices on a synthetic citation network}
+\label{tab:disruption}
+\begin{tabular}{lrrrrrrl}
+\toprule
+Focal work & N(i) & N(j) & N(k) & DI1 & DI* & DI\# & Classification \\
+\midrule
+F1 & 9 & 2 & 3 & 0.500 & 0.643 & 0.143 & disruptive \\
+F2 & 2 & 8 & 4 & -0.429 & 0.143 & 0.571 & consolidating \\
+F3 & 5 & 5 & 5 & 0.000 & 0.333 & 0.333 & dual \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}
+{\footnotesize \textit{Note.} N(i) cites the focal work only, N(j) cites both the focal work and its references, and N(k) cites the references only. DI1 ranges from -1 (consolidating) to 1 (disruptive); DI* and DI\# are bounded variants reported by disruption\_suite().}
+\end{table}

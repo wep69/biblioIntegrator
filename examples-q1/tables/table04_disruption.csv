@@ -1,0 +1,4 @@
+"focal_id","N_i","N_j","N_k","DI1","DI_star","DI_hash","classification"
+"F1",9,2,3,0.5,0.643,0.143,"disruptive"
+"F2",2,8,4,-0.429,0.143,0.571,"consolidating"
+"F3",5,5,5,0,0.333,0.333,"dual"

@@ -53,3 +53,6 @@
 ^vignettes/ORGANIZATION\.md$
 ^vignettes/REFERENCES\.md$
 ^vignettes/\.gitignore$
+
+# Q1 examples (repo only, fora do tarball)
+^examples-q1$

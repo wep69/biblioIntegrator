@@ -261,6 +261,18 @@ A cheatsheet of all 127 exported functions ships in
 `inst/cheatsheets/biblioIntegrator-cheatsheet.pdf`
 (`system.file("cheatsheets", "biblioIntegrator-cheatsheet.pdf", package = "biblioIntegrator")`).
 
+- **Dense infographics (English):** a 20-panel visual reference covering all
+  127 exported functions (each function on exactly one panel) ships in
+  `inst/infographics/image-en/` — individual PNG panels, a single 20-page
+  atlas PDF (`biblioIntegrator-infographics-en-0.5.0-atlas.pdf`) and an
+  `index.md` mapping every panel to the functions it covers. Figures marked
+  "Schematic — illustrative, not results" are illustrative; numeric figures
+  come from the executed examples above and are labelled with their corpus
+  (simulated, synthetic or example) on the panel.
+- **Q1 examples:** the six usage examples above, executed with publication
+  tables (booktabs) and figures, are in `examples-q1/` with a reproducible
+  script.
+
 ## Tutorials
 
 Two self-contained tutorials ship in the repository, both generated from Quarto

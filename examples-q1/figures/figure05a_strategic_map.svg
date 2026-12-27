@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='518.40pt' height='360.00pt' viewBox='0 0 518.40 360.00'>
+<g class='svglite'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+    .svglite text {
+      white-space: pre;
+    }
+    .svglite g.glyphgroup path {
+      fill: inherit;
+      stroke: none;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw1MTguNDB8MC4wMHwzNjAuMDA='>
+    <rect x='0.00' y='0.00' width='518.40' height='360.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw1MTguNDB8MC4wMHwzNjAuMDA=)'>
+<rect x='0.00' y='0.00' width='518.40' height='360.00' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+</g>
+<defs>
+  <clipPath id='cpMzguMTZ8NTA0LjQ1fDQxLjUzfDI2My40OA=='>
+    <rect x='38.16' y='41.53' width='466.29' height='221.95' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMzguMTZ8NTA0LjQ1fDQxLjUzfDI2My40OA==)'>
+<rect x='38.16' y='41.53' width='466.29' height='221.95' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+<polyline points='38.16,240.16 504.45,240.16 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<polyline points='38.16,174.00 504.45,174.00 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<polyline points='38.16,107.85 504.45,107.85 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<polyline points='38.16,41.69 504.45,41.69 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<polyline points='127.57,263.48 127.57,41.53 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<polyline points='249.38,263.48 249.38,41.53 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<polyline points='371.19,263.48 371.19,41.53 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<polyline points='493.00,263.48 493.00,41.53 ' style='stroke-width: 0.75; stroke: #E3E8EF; stroke-linecap: butt;' />
+<rect x='188.48' y='41.53' width='315.98' height='123.29' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #38BDF8; fill-opacity: 0.14;' />
+<rect x='38.16' y='41.53' width='150.31' height='123.29' style='stroke-width: 1.07; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F4F1E8;' />
+<line x1='188.48' y1='263.48' x2='188.48' y2='41.53' style='stroke-width: 1.07; stroke: #C9D4E2; stroke-dasharray: 5.69,5.69; stroke-linecap: butt;' />
+<line x1='38.16' y1='164.82' x2='504.45' y2='164.82' style='stroke-width: 1.07; stroke: #C9D4E2; stroke-dasharray: 5.69,5.69; stroke-linecap: butt;' />
+<text x='454.02' y='74.79' text-anchor='end' style='font-size: 9.67px; font-weight: bold;fill: #2563EB; font-family: "Liberation Sans";' textLength='35.81px' lengthAdjust='spacingAndGlyphs'>MOTOR</text>
+<text x='64.23' y='59.57' style='font-size: 9.67px; font-weight: bold;fill: #9A7422; font-family: "Liberation Sans";' textLength='30.09px' lengthAdjust='spacingAndGlyphs'>NICHE</text>
+<text x='473.51' y='248.78' text-anchor='end' style='font-size: 9.67px; font-weight: bold;fill: #9A7422; font-family: "Liberation Sans";' textLength='30.09px' lengthAdjust='spacingAndGlyphs'>BASIC</text>
+<text x='64.23' y='242.02' style='font-size: 9.10px; font-weight: bold;fill: #5A6B80; font-family: "Liberation Sans";' textLength='65.69px' lengthAdjust='spacingAndGlyphs'>EMERGING OR</text>
+<text x='64.23' y='255.14' style='font-size: 9.10px; font-weight: bold;fill: #5A6B80; font-family: "Liberation Sans";' textLength='50.02px' lengthAdjust='spacingAndGlyphs'>DECLINING</text>
+<circle cx='432.10' cy='215.35' r='9.12' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92; fill: #D9A441; fill-opacity: 0.92;' />
+<circle cx='310.29' cy='91.31' r='7.84' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92; fill: #2563EB; fill-opacity: 0.92;' />
+<circle cx='249.38' cy='155.63' r='10.10' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92; fill: #2563EB; fill-opacity: 0.92;' />
+<circle cx='127.57' cy='91.31' r='9.12' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92; fill: #38BDF8; fill-opacity: 0.92;' />
+<circle cx='116.61' cy='174.00' r='4.76' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92; fill: #B9C6D6; fill-opacity: 0.92;' />
+<circle cx='138.53' cy='174.00' r='4.76' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92; fill: #B9C6D6; fill-opacity: 0.92;' />
+<text x='127.57' y='66.75' text-anchor='middle' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='65.22px' lengthAdjust='spacingAndGlyphs'>C2: aggregation;</text>
+<text x='127.57' y='76.80' text-anchor='middle' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='52.91px' lengthAdjust='spacingAndGlyphs'>climate-smart</text>
+<text x='310.29' y='81.61' text-anchor='middle' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='129.44px' lengthAdjust='spacingAndGlyphs'>C3: phenotyping; remote sensing</text>
+<text x='249.38' y='144.11' text-anchor='middle' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='89.67px' lengthAdjust='spacingAndGlyphs'>C1: meta-analysis; rice</text>
+<text x='432.10' y='205.05' text-anchor='middle' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='87.59px' lengthAdjust='spacingAndGlyphs'>C4: drought; efficiency</text>
+<text x='112.95' y='188.13' text-anchor='end' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='49.50px' lengthAdjust='spacingAndGlyphs'>C5: machine</text>
+<text x='112.95' y='198.18' text-anchor='end' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='54.41px' lengthAdjust='spacingAndGlyphs'>learning; yield</text>
+<text x='147.06' y='188.13' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='48.05px' lengthAdjust='spacingAndGlyphs'>C6: rotation;</text>
+<text x='147.06' y='198.18' style='font-size: 8.82px;fill: #10243E; font-family: "Liberation Sans";' textLength='61.23px' lengthAdjust='spacingAndGlyphs'>soil microbiome</text>
+</g>
+<g clip-path='url(#cpMC4wMHw1MTguNDB8MC4wMHwzNjAuMDA=)'>
+<text x='33.23' y='243.60' text-anchor='end' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='11.12px' lengthAdjust='spacingAndGlyphs'>40</text>
+<text x='33.23' y='177.45' text-anchor='end' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='11.12px' lengthAdjust='spacingAndGlyphs'>50</text>
+<text x='33.23' y='111.29' text-anchor='end' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='11.12px' lengthAdjust='spacingAndGlyphs'>60</text>
+<text x='33.23' y='45.13' text-anchor='end' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='11.12px' lengthAdjust='spacingAndGlyphs'>70</text>
+<text x='127.57' y='275.29' text-anchor='middle' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='5.56px' lengthAdjust='spacingAndGlyphs'>0</text>
+<text x='249.38' y='275.29' text-anchor='middle' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='5.56px' lengthAdjust='spacingAndGlyphs'>5</text>
+<text x='371.19' y='275.29' text-anchor='middle' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='11.12px' lengthAdjust='spacingAndGlyphs'>10</text>
+<text x='493.00' y='275.29' text-anchor='middle' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='11.12px' lengthAdjust='spacingAndGlyphs'>15</text>
+<text x='271.31' y='287.33' text-anchor='middle' style='font-size: 10.50px; font-weight: bold;fill: #10243E; font-family: "Liberation Sans";' textLength='147.67px' lengthAdjust='spacingAndGlyphs'>Centrality (external cohesion)</text>
+<text transform='translate(17.18,152.50) rotate(-90)' text-anchor='middle' style='font-size: 10.50px; font-weight: bold;fill: #10243E; font-family: "Liberation Sans";' textLength='134.80px' lengthAdjust='spacingAndGlyphs'>Density (internal cohesion)</text>
+<text x='180.46' y='322.15' style='font-size: 10.00px; font-weight: bold;fill: #10243E; font-family: "Liberation Sans";' textLength='30.38px' lengthAdjust='spacingAndGlyphs'>Works</text>
+<circle cx='224.96' cy='318.70' r='4.76' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92;' />
+<circle cx='259.88' cy='318.70' r='7.84' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92;' />
+<circle cx='297.62' cy='318.70' r='9.12' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92;' />
+<circle cx='338.35' cy='318.70' r='10.10' style='stroke-width: 0.99; stroke: #10243E; stroke-opacity: 0.92;' />
+<text x='239.08' y='322.15' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='5.56px' lengthAdjust='spacingAndGlyphs'>1</text>
+<text x='275.12' y='322.15' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='5.56px' lengthAdjust='spacingAndGlyphs'>2</text>
+<text x='314.55' y='322.15' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='5.56px' lengthAdjust='spacingAndGlyphs'>3</text>
+<text x='356.59' y='322.15' style='font-size: 10.00px;fill: #10243E; font-family: "Liberation Sans";' textLength='5.56px' lengthAdjust='spacingAndGlyphs'>4</text>
+<text x='38.16' y='33.97' style='font-size: 10.00px;fill: #44546A; font-family: "Liberation Sans";' textLength='399.42px' lengthAdjust='spacingAndGlyphs'>Keyword clusters by centrality and density; bubble size = works; dashed lines are medians</text>
+<text x='38.16' y='18.91' style='font-size: 13.00px; font-weight: bold;fill: #10243E; font-family: "Liberation Sans";' textLength='262.98px' lengthAdjust='spacingAndGlyphs'>Callon strategic diagram (example corpus)</text>
+<text x='38.16' y='348.27' style='font-size: 8.50px;fill: #5A6B80; font-family: "Liberation Sans";' textLength='291.38px' lengthAdjust='spacingAndGlyphs'>Clusters 5 and 6 both lie at (0, 50) and are offset horizontally for visibility only.</text>
+</g>
+</g>
+</svg>
